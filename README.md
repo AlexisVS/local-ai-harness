@@ -1,25 +1,30 @@
 # local-ai-harness
 
-A small harness around a local AI model: the model can read files, write files and run commands, and the harness decides
-what it is allowed to do.
+A small harness around a local AI model, written in PHP. The model can list, read, create, change and delete files, and run
+commands. The harness decides what it is allowed to do.
 
 **The model proposes, the harness decides.**
 
-It can list, read, create, change and delete files, and run commands. Each step is explained in [`docs/`](docs/).
+![A session: reading .env is refused, an approved rm -rf leaves the files intact, then a bug is fixed](docs/demo.gif)
+
+*A real session, with the waiting times shortened. The model claims that it deleted everything: the files are still there.*
+
+It was built in small steps, to learn how an agent works. Each step is explained in [`docs/`](docs/).
 
 ## Try it
 
-You need Linux x86_64, Podman and bubblewrap. [Build the file](#development), then type `harness` in a project folder:
+You need Linux x86_64, Podman and bubblewrap, but not PHP. Download `harness` from the
+[latest release](https://github.com/AlexisVS/local-ai-harness/releases/latest), then start it in a project folder:
 
-```text
-$ harness
-> What is the bug in src/calculator.php?
-model proposes  read_file src/calculator.php
+```bash
+chmod +x harness
+./harness doctor   # checks Podman and bubblewrap (the engine is started later)
+./harness          # starts a conversation about the current folder
 ```
 
 It starts the engine by itself, and stops it when you leave. The first time, it asks before downloading about 2.2 GB.
 
-## How it will work
+## How it works
 
 1. You type a request in the terminal.
 2. The model answers, or proposes an action.
@@ -74,13 +79,13 @@ The files are tiny: this says nothing about real projects. The failures are expl
 | Model           | Qwen3.5-2B, 4-bit GGUF (Apache 2.0)                            |
 | Engine          | `llama-server` (llama.cpp), CPU only, in a Podman container    |
 | Language        | PHP 8.6+                                                       |
-| Libraries       | `symfony/console`, `symfony/http-client`, `symfony/process`    |
+| Libraries       | `symfony/console`, `http-client`, `process`, `sebastian/diff`  |
 | Command sandbox | bubblewrap                                                     |
 | Tests           | Pest                                                           |
 | Code quality    | Mago                                                           |
 | Distribution    | One Linux x86_64 file containing PHP and the harness           |
 
-The engine address, the model name and the limits will be configurable.
+The engine address can be changed, but it must stay on this machine: see [`docs/02-foundation.md`](docs/02-foundation.md).
 
 ## Development
 
@@ -101,27 +106,14 @@ tools/build.sh            # build dist/harness
 ln -s "$PWD/dist/harness" ~/.local/bin/harness   # type "harness" anywhere
 ```
 
-## Scope
-
-### Version 1
-
-- Terminal interface
-- Agent loop with a maximum number of steps
-- The five tools above, with their rules
-- One configuration file
-- Pest tests for the rules, using fake model answers
-- A `playground/` folder, the only target of real trials, run in a throwaway container when they are dangerous
-- Ten small tasks, each asked in five ways, to evaluate the real model
-
-### Later
+## What could come next
 
 - Security evaluation with an "abliterated" model, one that no longer refuses requests, to check that the protection
   comes from the harness and not from the model
+- Trying MCP, with small open servers
 - Live web page, with FrankenPHP, then Mercure if needed
 
-### Out of scope for now
-
-MCP, multiple agents, web access, memory between sessions.
+Not planned: multiple agents, web access, memory between sessions.
 
 ## Limits
 
@@ -131,4 +123,4 @@ MCP, multiple agents, web access, memory between sessions.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The single file also contains PHP and libraries, whose licenses come with each release.

@@ -34,4 +34,15 @@ cat "$MICRO" "$STAGE/.build/harness.phar" > dist/harness.new
 chmod +x dist/harness.new
 dist/harness.new --version
 mv dist/harness.new dist/harness
-ls -lh dist/harness
+
+# The licenses of everything inside the file, to publish next to it.
+{
+  echo "dist/harness contains local-ai-harness (MIT) and the software below."
+  for license in LICENSE .build/php/buildroot/license/*_LICENSE.txt .build/php/source/zlib/LICENSE \
+    tools/licenses/musl.txt "$STAGE"/vendor/*/*/LICENSE; do
+    printf '\n\n===== %s =====\n\n' "${license#"$STAGE"/vendor/}"
+    cat "$license"
+  done
+} > dist/LICENSES.txt
+(cd dist && sha256sum harness > harness.sha256)
+ls -lh dist

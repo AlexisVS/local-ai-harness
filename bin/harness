@@ -35,7 +35,7 @@ try {
 // No proxy and no redirect: requests must stay on this machine.
 $http = new NativeHttpClient(['no_proxy' => '*', 'max_redirects' => 0]);
 
-$application = new Application('local-ai-harness', '0.1.0-dev');
+$application = new Application('local-ai-harness', '0.1.0');
 $application->addCommand(new DoctorCommand([
     new PodmanCheck(),
     new BubblewrapCheck(),
