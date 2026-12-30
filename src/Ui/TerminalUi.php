@@ -10,6 +10,7 @@ use LocalAiHarness\Agent\Event\Stopped;
 use LocalAiHarness\Agent\Event\ToolDenied;
 use LocalAiHarness\Agent\Event\ToolFinished;
 use LocalAiHarness\Agent\Event\ToolProposed;
+use LocalAiHarness\Tool\Action;
 use Symfony\Component\Console\Exception\ExceptionInterface;
 use Symfony\Component\Console\Formatter\OutputFormatter;
 use Symfony\Component\Console\Helper\QuestionHelper;
@@ -23,6 +24,8 @@ use Symfony\Component\Console\Question\Question;
 final class TerminalUi
 {
     private const int PREVIEW_LINES = 12;
+
+    private const string INDENT = '                ';
 
     private bool $hasStatus = false;
 
@@ -76,13 +79,13 @@ final class TerminalUi
 
         $line = match (true) {
             $event instanceof ToolProposed => '<comment>model proposes</comment>  '
-                . self::safe("{$event->tool} " . implode(' ', $event->arguments)),
+                . self::safe($event->tool . ' ' . (array_values($event->arguments)[0] ?? '')),
             $event instanceof ToolDenied => '<error>refused</error>         ' . self::safe($event->reason),
-            $event instanceof ToolFinished && $event->tool === 'run_command' => '<info>done</info>            '
-                . self::safe(self::preview($event->result)),
+            // Reading gives long texts that are meant for the model.
+            $event instanceof ToolFinished && in_array($event->tool, ['list_files', 'read_file'], strict: true)
+                => '<info>done</info>            ' . mb_strlen($event->result) . ' characters sent to the model',
             $event instanceof ToolFinished => '<info>done</info>            '
-                . mb_strlen($event->result)
-                . ' characters sent to the model',
+                . self::safe(self::preview($event->result)),
             $event instanceof Stopped => '<error>stopped</error>         ' . self::safe($event->reason),
             default => null,
         };
@@ -90,6 +93,24 @@ final class TerminalUi
         if ($line !== null) {
             $this->output->writeln($line);
         }
+    }
+
+    /** Shows everything that the user approves, without cutting anything. */
+    public function approve(InputInterface $input, Action $action): bool
+    {
+        $this->clearStatus();
+        if ($action->preview !== '') {
+            foreach (explode("\n", rtrim($action->preview, "\n")) as $line) {
+                $text = self::INDENT . self::safe($line);
+                $this->output->writeln(match ($line[0] ?? '') {
+                    '+' => "<fg=green>{$text}</>",
+                    '-' => "<fg=red>{$text}</>",
+                    default => $text,
+                });
+            }
+        }
+
+        return $this->confirm($input, $action->question);
     }
 
     /** Only a clear yes from a person counts. Without a terminal, the answer is no. */
@@ -134,6 +155,6 @@ final class TerminalUi
     /** Lines after the first are indented, so that they cannot pass for a line of the harness. */
     private static function safe(string $text): string
     {
-        return OutputFormatter::escape(str_replace("\n", "\n                ", VisibleText::of($text)));
+        return OutputFormatter::escape(str_replace("\n", "\n" . self::INDENT, VisibleText::of($text)));
     }
 }

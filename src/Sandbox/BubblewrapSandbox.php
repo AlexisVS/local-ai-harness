@@ -22,6 +22,30 @@ final readonly class BubblewrapSandbox
     private const int START_CHARACTERS = 1000;
     private const int END_CHARACTERS = 3000;
 
+    /**
+     * Runs the command ($1), then prints a marker ($2) and what changed in the copy.
+     * This is only information for the user: the protection does not depend on it.
+     */
+    private const string REPORT = <<<'SH'
+        list() { find . | sed 's|^\./||' | sort; }
+        list > /tmp/.before; touch /tmp/.start; sleep 0.01
+        /bin/sh -c "$1"
+        code=$?
+        {
+            list > /tmp/.after
+            comm -13 /tmp/.before /tmp/.after > /tmp/.created
+            comm -23 /tmp/.before /tmp/.after > /tmp/.deleted
+            find . -type f -newer /tmp/.start | sed 's|^\./||' | sort | comm -23 - /tmp/.created > /tmp/.changed
+            echo "$2"
+            for kind in created changed deleted; do
+                head -n 5 "/tmp/.$kind" | sed "s|^|$kind |"
+                more=$(($(wc -l < "/tmp/.$kind") - 5))
+                [ "$more" -gt 0 ] && echo "$kind $more more"
+            done
+        } 2> /dev/null
+        exit "$code"
+        SH;
+
     public function __construct(
         private string $project,
         private string $program = 'bwrap',
@@ -35,7 +59,16 @@ final readonly class BubblewrapSandbox
 
         $output = '';
         $timedOut = false;
-        $process = new Process([...$sandbox, '/bin/sh', '-c', $command], timeout: $this->timeout);
+        $marker = 'report-' . bin2hex(random_bytes(16));
+        $process = new Process([
+            ...$sandbox,
+            '/bin/sh',
+            '-c',
+            self::REPORT,
+            'sh',
+            $command,
+            $marker,
+        ], timeout: $this->timeout);
         // Without this, a command that prints forever would fill the memory of the harness.
         $process->disableOutput();
 
@@ -49,7 +82,10 @@ final readonly class BubblewrapSandbox
             throw new SandboxFailed($error->getMessage(), previous: $error);
         }
 
-        return new SandboxResult($process->getExitCode(), self::cut($output), $timedOut);
+        [$output, $report] = [...explode("{$marker}\n", $output, 2), ''];
+        $changes = array_values(array_filter(explode("\n", mb_scrub($report, 'UTF-8'))));
+
+        return new SandboxResult($process->getExitCode(), self::cut($output), $timedOut, $changes);
     }
 
     /** @param list<string> $sandbox */

@@ -10,6 +10,8 @@ function-name = { enabled = false }
 literal-named-argument = { enabled = false }
 # Validating outside data takes many small checks, and they are easier to follow in one place.
 cyclomatic-complexity = { threshold = 40 }
+kan-defect = { threshold = 3.0 }
+halstead = { difficulty-threshold = 15 }
 no-boolean-flag-parameter = { enabled = false }
 
 [analyzer]

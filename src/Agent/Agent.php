@@ -15,6 +15,7 @@ use LocalAiHarness\Engine\Reply;
 use LocalAiHarness\Engine\ToolCall;
 use LocalAiHarness\Policy\Decision;
 use LocalAiHarness\Policy\Policy;
+use LocalAiHarness\Tool\Action;
 use LocalAiHarness\Tool\ToolFailed;
 use LocalAiHarness\Tool\ToolRegistry;
 
@@ -46,7 +47,7 @@ final class Agent
     private array $conversation;
 
     /**
-     * @param \Closure(string, array<string, string>): bool $approve asks the user, with the tool and its arguments
+     * @param \Closure(Action): bool $approve asks the user
      * @param \Closure(Event): void $listener
      */
     public function __construct(
@@ -117,16 +118,17 @@ final class Agent
             $arguments = $this->tools->arguments($call);
             ($this->listener)(new ToolProposed($call->name, $arguments));
 
-            $allowed = match ($this->policy->decide($call->name)) {
-                Decision::Allow => true,
-                Decision::Ask => ($this->approve)($call->name, $arguments),
-                Decision::Deny => false,
-            };
-            if (!$allowed) {
-                throw new ToolFailed('This action was not allowed.');
+            $decision = $this->policy->decide($call->name);
+            if ($decision === Decision::Deny) {
+                throw new ToolFailed('This action is not allowed.');
             }
 
-            $result = $this->tools->run($call->name, $arguments);
+            $action = $this->tools->prepare($call->name, $arguments);
+            if ($decision === Decision::Ask && !($this->approve)($action)) {
+                throw new ToolFailed('The user said no.');
+            }
+
+            $result = ($action->run)();
         } catch (ToolFailed $error) {
             ($this->listener)(new ToolDenied($call->name, $error->getMessage()));
 

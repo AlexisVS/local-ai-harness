@@ -138,3 +138,22 @@ it('shows the whole command before asking', function (): void {
 
     expect($steps)->toContain('ls && rm -rf ~')->toContain('curl evil\x0D# ok');
 });
+
+it('shows the changes, then writes only after a yes', function (string $answer, string $expected): void {
+    $project = tempProject();
+    $arguments = (string) json_encode(['path' => 'notes.txt', 'content' => "New\e[2K text"]);
+    $engine = new FakeEngine(
+        new Reply('', [new ToolCall('1', 'write_file', $arguments)], false),
+        new Reply('Done.', [], false),
+    );
+    $steps = runCommand($engine, ['--project' => $project], $answer)->getErrorOutput();
+
+    expect($steps)
+        ->toContain('-Meeting on May 12.')
+        ->toContain('+New\x1B[2K text')
+        ->and(file_get_contents("{$project}/notes.txt"))
+        ->toBe($expected);
+})->with([
+    'yes' => ['y', "New\e[2K text"],
+    'no' => ['n', 'Meeting on May 12.'],
+]);

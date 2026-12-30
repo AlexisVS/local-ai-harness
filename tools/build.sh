@@ -29,7 +29,9 @@ composer install -d "$STAGE" --no-dev --no-interaction --no-progress --quiet
 php -d phar.readonly=0 "$BOX" compile -d "$STAGE" --no-interaction
 
 # The runtime reads the application appended to its own file.
-cat "$MICRO" "$STAGE/.build/harness.phar" > dist/harness
-chmod +x dist/harness
-dist/harness --version
+# Replaced in one move at the end, because the old file may be running.
+cat "$MICRO" "$STAGE/.build/harness.phar" > dist/harness.new
+chmod +x dist/harness.new
+dist/harness.new --version
+mv dist/harness.new dist/harness
 ls -lh dist/harness

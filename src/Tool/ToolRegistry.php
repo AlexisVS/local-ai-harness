@@ -63,9 +63,9 @@ final readonly class ToolRegistry
     }
 
     /** @param array<string, string> $arguments */
-    public function run(string $name, array $arguments): string
+    public function prepare(string $name, array $arguments): Action
     {
-        return $this->get($name)->run($arguments);
+        return $this->get($name)->prepare($arguments);
     }
 
     private function get(string $name): Tool

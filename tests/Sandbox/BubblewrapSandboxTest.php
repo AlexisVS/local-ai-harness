@@ -131,3 +131,16 @@ it('fails when there is no sandbox, instead of running the command', function (s
         ->and(file_exists("{$project}/ran"))
         ->toBeFalse();
 })->with(['/does/not/exist', 'false']);
+
+it('reports the changes, apart from the output', function (string $command, array $changes): void {
+    $result = new BubblewrapSandbox(tempProject())->run($command);
+
+    expect($result->changes)->toBe($changes)->and($result->output)->toBe("ok\n");
+})->with([
+    'none' => ['echo ok', []],
+    'touch' => ['touch "a b.txt"; echo ok; exit 1', ['created a b.txt']],
+    'many' => [
+        'for i in 1 2 3 4 5 6 7; do touch $i; done; echo ok',
+        ['created 1', 'created 2', 'created 3', 'created 4', 'created 5', 'created 2 more'],
+    ],
+]);

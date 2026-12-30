@@ -9,9 +9,13 @@ use LocalAiHarness\Engine\Engine;
 use LocalAiHarness\Policy\PathGuard;
 use LocalAiHarness\Policy\Policy;
 use LocalAiHarness\Sandbox\BubblewrapSandbox;
+use LocalAiHarness\Tool\Action;
+use LocalAiHarness\Tool\DeleteFile;
+use LocalAiHarness\Tool\ListFiles;
 use LocalAiHarness\Tool\ReadFile;
 use LocalAiHarness\Tool\RunShell;
 use LocalAiHarness\Tool\ToolRegistry;
+use LocalAiHarness\Tool\WriteFile;
 use LocalAiHarness\Ui\TerminalUi;
 use Symfony\Component\Console\Input\InputInterface;
 
@@ -35,9 +39,15 @@ final readonly class AgentFactory
 
         return new Agent(
             $this->engine,
-            new ToolRegistry([new ReadFile($guard), new RunShell(new BubblewrapSandbox($guard->project))]),
+            new ToolRegistry([
+                new ListFiles($guard),
+                new ReadFile($guard),
+                new WriteFile($guard),
+                new DeleteFile($guard, "{$this->home}/.local/state/local-ai-harness/trash"),
+                new RunShell(new BubblewrapSandbox($guard->project)),
+            ]),
             new Policy(),
-            static fn(): bool => $ui->confirm($input, 'Run this command on a throwaway copy of the project?'),
+            static fn(Action $action): bool => $ui->approve($input, $action),
             $ui->show(...),
         );
     }

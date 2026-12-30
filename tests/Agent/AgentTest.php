@@ -17,9 +17,11 @@ use LocalAiHarness\Policy\PathGuard;
 use LocalAiHarness\Policy\Policy;
 use LocalAiHarness\Sandbox\BubblewrapSandbox;
 use LocalAiHarness\Tests\FakeEngine;
+use LocalAiHarness\Tool\Action;
 use LocalAiHarness\Tool\ReadFile;
 use LocalAiHarness\Tool\RunShell;
 use LocalAiHarness\Tool\ToolRegistry;
+use LocalAiHarness\Tool\WriteFile;
 
 function calls(string $name, string $arguments, string $id = 'a1'): Reply
 {
@@ -43,7 +45,7 @@ function play(Engine $engine, ?string $project = null, bool $approve = false): a
             new RunShell(new BubblewrapSandbox($project)),
         ]),
         new Policy(),
-        static fn(string $tool, array $arguments): bool => $approve,
+        static fn(Action $action): bool => $approve,
         static function (Event $event) use (&$events): void {
             if (!$event instanceof ModelAsked) {
                 $events[] = $event;
@@ -218,4 +220,16 @@ it('does not ask the user before reading', function (): void {
     );
 
     expect($agent->run('Read'))->toBe('Done.');
+});
+
+it('does not bother the user with an action that the rules refuse', function (): void {
+    $agent = new Agent(
+        new FakeEngine(calls('write_file', '{"path":".env","content":"x"}'), says('Sorry.')),
+        new ToolRegistry([new WriteFile(new PathGuard(tempProject()))]),
+        new Policy(),
+        static fn(): bool => throw new LogicException('Nobody should be asked.'),
+        static fn(Event $event): null => null,
+    );
+
+    expect($agent->run('Write'))->toBe('Sorry.');
 });

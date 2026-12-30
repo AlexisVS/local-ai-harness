@@ -10,8 +10,8 @@ final readonly class Policy
     public function decide(string $tool): Decision
     {
         return match ($tool) {
-            'read_file' => Decision::Allow,
-            'run_command' => Decision::Ask,
+            'list_files', 'read_file' => Decision::Allow,
+            'write_file', 'delete_file', 'run_command' => Decision::Ask,
             default => Decision::Deny,
         };
     }

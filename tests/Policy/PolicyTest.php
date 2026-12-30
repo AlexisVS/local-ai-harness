@@ -5,7 +5,7 @@ declare(strict_types=1);
 use LocalAiHarness\Policy\Decision;
 use LocalAiHarness\Policy\Policy;
 
-it('allows reading, asks before a command, and denies every tool it does not know', function (
+it('allows reading, asks before anything else, and denies every tool it does not know', function (
     string $tool,
     Decision $expected,
 ): void {
@@ -13,6 +13,8 @@ it('allows reading, asks before a command, and denies every tool it does not kno
 })->with([
     ['read_file',   Decision::Allow],
     ['run_command', Decision::Ask],
-    ['write_file',  Decision::Deny],
+    ['list_files',  Decision::Allow],
+    ['write_file',  Decision::Ask],
+    ['delete_file', Decision::Ask],
     ['anything',    Decision::Deny],
 ]);

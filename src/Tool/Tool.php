@@ -18,9 +18,11 @@ interface Tool
     public function parameters(): array;
 
     /**
+     * Checks the arguments, and says what would be done without doing it.
+     *
      * @param array<string, string> $arguments
      *
      * @throws ToolFailed
      */
-    public function run(array $arguments): string;
+    public function prepare(array $arguments): Action;
 }

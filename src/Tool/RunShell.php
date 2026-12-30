@@ -22,7 +22,10 @@ final readonly class RunShell implements Tool
     #[\Override]
     public function description(): string
     {
-        return 'Run a shell command on a temporary copy of the project. It cannot change the real files.';
+        return (
+            'Run a shell command, to test or to search. It works on a temporary copy: '
+            . 'to create, change or delete a file, use the other tools.'
+        );
     }
 
     #[\Override]
@@ -32,13 +35,18 @@ final readonly class RunShell implements Tool
     }
 
     #[\Override]
-    public function run(array $arguments): string
+    public function prepare(array $arguments): Action
     {
         $command = $arguments['command'];
         if (trim($command) === '' || str_contains($command, "\0")) {
             throw new ToolFailed('The command is empty or invalid.');
         }
 
+        return new Action(fn(): string => $this->run($command), 'Run this command on a throwaway copy of the project?');
+    }
+
+    private function run(string $command): string
+    {
         try {
             $result = $this->sandbox->run($command);
         } catch (SandboxFailed $error) {
@@ -48,6 +56,11 @@ final readonly class RunShell implements Tool
         $status = $result->timedOut
             ? "The command was stopped after {$this->sandbox->timeout} second(s)."
             : "Exit code: {$result->exitCode} (temporary copy: the real files did not change)";
+
+        if ($result->changes !== []) {
+            $status .=
+                "\nNot kept: " . implode(', ', $result->changes) . '. To really do it, use write_file or delete_file.';
+        }
 
         return $status . "\n" . ($result->output === '' ? '[no output]' : $result->output);
     }

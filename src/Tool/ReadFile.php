@@ -9,7 +9,7 @@ use LocalAiHarness\Policy\PathGuard;
 final readonly class ReadFile implements Tool
 {
     /** Reading is the slow part on a processor: about 100 tokens per second. */
-    private const int MAX_CHARACTERS = 4000;
+    public const int MAX_CHARACTERS = 4000;
 
     public function __construct(
         private PathGuard $guard,
@@ -34,13 +34,18 @@ final readonly class ReadFile implements Tool
     }
 
     #[\Override]
-    public function run(array $arguments): string
+    public function prepare(array $arguments): Action
     {
         $path = $arguments['path'];
+        $file = $this->guard->resolve($path);
 
+        return new Action(static fn(): string => self::read($file, $path));
+    }
+
+    private static function read(string $file, string $path): string
+    {
         // A UTF-8 character takes 4 bytes at most, so this is always enough.
         $maxBytes = (self::MAX_CHARACTERS + 1) * 4;
-        $file = $this->guard->resolve($path);
         if (!is_readable($file)) {
             throw new ToolFailed("Cannot read this file: {$path}");
         }

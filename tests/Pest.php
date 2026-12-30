@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use LocalAiHarness\Tool\Tool;
 use Symfony\Component\Process\Process;
 
 pest()->afterEach(function (): void {
@@ -33,4 +34,10 @@ function tempProject(): string
     file_put_contents("{$parent}/project/src/add.php", '<?php // add');
 
     return "{$parent}/project";
+}
+
+/** @param array<string, string> $arguments */
+function runTool(Tool $tool, array $arguments): string
+{
+    return ($tool->prepare($arguments)->run)();
 }

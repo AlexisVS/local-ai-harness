@@ -5,8 +5,8 @@ what it is allowed to do.
 
 **The model proposes, the harness decides.**
 
-Work in progress. Today the model can read files and run commands in a sandbox. It cannot write files yet: the rest of this
-page describes the planned scope. Each step is explained in [`docs/`](docs/).
+It can list, read, create, change and delete files, and run commands. Work in progress: the evaluation of the model is still to
+come. Each step is explained in [`docs/`](docs/).
 
 ## Try it
 
@@ -35,13 +35,15 @@ You -> Harness (PHP, on the host) -> Engine (llama-server, in a Podman container
 
 ## Tools given to the model
 
-| Tool          | Rule                                                |
-|---------------|-----------------------------------------------------|
-| Read a file   | Allowed, inside the project folder only             |
-| Write a file  | Shows the changes and asks, inside the project only |
-| Run a command | Asks, then runs in a sandbox on a throwaway copy     |
+| Tool          | Rule                                                                  |
+|---------------|-----------------------------------------------------------------------|
+| List files    | Allowed, inside the project folder only                               |
+| Read a file   | Allowed, inside the project folder only                               |
+| Write a file  | Shows the changes and asks, inside the project only                   |
+| Delete a file | Asks, then moves it to a trash folder                                 |
+| Run a command | Asks, then runs in a sandbox on a throwaway copy: changes are not kept |
 
-A command never changes the real files, even an approved `rm -rf`. Only the write tool does.
+A command never changes the real files, even an approved `rm -rf`. Only the write and delete tools do.
 
 The rules live in the code, not in the prompt: they must hold whatever the model answers.
 
@@ -84,7 +86,7 @@ ln -s "$PWD/dist/harness" ~/.local/bin/harness   # type "harness" anywhere
 
 - Terminal interface
 - Agent loop with a maximum number of steps
-- The three tools above, with their rules
+- The five tools above, with their rules
 - One configuration file
 - Pest tests for the rules, using fake model answers
 - A `playground/` folder, the only target of real trials, run in a throwaway container when they are dangerous
