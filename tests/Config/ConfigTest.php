@@ -7,7 +7,7 @@ use LocalAiHarness\Config\InvalidConfig;
 
 function configFile(string $content): string
 {
-    $file = (string) tempnam(sys_get_temp_dir(), 'lah');
+    $file = tempFolder() . '/config.json';
     file_put_contents($file, $content);
 
     return $file;
@@ -43,3 +43,14 @@ it('refuses an engine that is not on this machine', function (string $url): void
     'file:///etc/passwd',
     'not a url',
 ])->throws(InvalidConfig::class);
+
+it('reads the engine key from its own file, next to the settings', function (): void {
+    $folder = tempFolder();
+    file_put_contents("{$folder}/engine-key", "abc123\n");
+
+    expect(Config::load("{$folder}/config.json")->engineKey)->toBe('abc123');
+});
+
+it('works without an engine key', function (): void {
+    expect(Config::load(tempFolder() . '/config.json')->engineKey)->toBe('');
+});

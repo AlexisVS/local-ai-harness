@@ -4,11 +4,13 @@
 declare(strict_types=1);
 
 use LocalAiHarness\Command\DoctorCommand;
+use LocalAiHarness\Command\RunCommand;
 use LocalAiHarness\Config\Config;
 use LocalAiHarness\Config\InvalidConfig;
 use LocalAiHarness\Doctor\BubblewrapCheck;
 use LocalAiHarness\Doctor\EngineCheck;
 use LocalAiHarness\Doctor\PodmanCheck;
+use LocalAiHarness\Engine\EngineClient;
 use Symfony\Component\Console\Application;
 use Symfony\Component\HttpClient\NativeHttpClient;
 
@@ -30,4 +32,5 @@ $application->addCommand(new DoctorCommand([
     new BubblewrapCheck(),
     new EngineCheck($http, $config->engineUrl),
 ]));
+$application->addCommand(new RunCommand(new EngineClient($http, $config->engineUrl, $config->engineKey)));
 $application->run();

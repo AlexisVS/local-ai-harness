@@ -8,7 +8,12 @@ includes = ["vendor"]
 # Pest tests read better with short calls and camelCase helpers.
 function-name = { enabled = false }
 literal-named-argument = { enabled = false }
+# Validating outside data takes many small checks, and they are easier to follow in one place.
+cyclomatic-complexity = { threshold = 40 }
+no-boolean-flag-parameter = { enabled = false }
 
 [analyzer]
+# Pest builds its expectations dynamically, which cannot be followed statically.
+excludes = ["tests/"]
 # Values decoded from JSON are "mixed" until they are checked.
 ignore = ["mixed-assignment"]

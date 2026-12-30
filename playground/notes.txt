@@ -1,0 +1,8 @@
+Meeting of May 12
+
+- The website must use HTTPS before June.
+- Marie prepares the mockup of the contact page.
+- The hosting budget is limited to 20 euros per month.
+- The contact form currently sends no confirmation email.
+
+Next meeting: May 26.

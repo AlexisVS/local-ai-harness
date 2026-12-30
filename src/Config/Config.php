@@ -14,12 +14,17 @@ final readonly class Config
 
     private function __construct(
         public string $engineUrl,
+        public string $engineKey,
     ) {}
 
     public static function load(string $file): self
     {
+        // In its own file, so that the settings can be shared or shown without the secret.
+        $keyFile = dirname($file) . '/engine-key';
+        $key = is_file($keyFile) ? trim((string) file_get_contents($keyFile)) : '';
+
         if (!is_file($file)) {
-            return new self(self::DEFAULT_ENGINE_URL);
+            return new self(self::DEFAULT_ENGINE_URL, $key);
         }
 
         $settings = json_decode((string) file_get_contents($file), associative: true);
@@ -32,7 +37,7 @@ final readonly class Config
             throw new InvalidConfig("{$file} has unknown settings: " . implode(', ', $unknown));
         }
 
-        return new self(self::localUrl($settings['engineUrl'] ?? self::DEFAULT_ENGINE_URL));
+        return new self(self::localUrl($settings['engineUrl'] ?? self::DEFAULT_ENGINE_URL), $key);
     }
 
     /** File contents are sent to the engine, so it must run on this machine. */

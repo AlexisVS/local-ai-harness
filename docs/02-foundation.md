@@ -25,6 +25,7 @@ Settings are read from `~/.config/local-ai-harness/config.json`. The file is opt
 
 - They are **never read from the project** the model works on. Otherwise the model could change its own rules.
 - The engine must be on this machine, because the harness will send it the content of files.
+- The key of the engine is in its own file, `engine-key`, in the same folder.
 - An unknown setting is an error. A typing mistake must not be silently ignored.
 
 ## One file

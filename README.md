@@ -5,8 +5,8 @@ what it is allowed to do.
 
 **The model proposes, the harness decides.**
 
-Work in progress. Only `harness doctor`, which checks that everything needed is ready, works today. The rest of this page
-describes the planned scope. Each step is explained in [`docs/`](docs/).
+Work in progress. Today the model can read files and answer. Writing files and running commands are not there yet: the
+rest of this page describes the planned scope. Each step is explained in [`docs/`](docs/).
 
 ## How it will work
 
@@ -50,11 +50,13 @@ The engine address, the model name and the limits will be configurable.
 
 ## Development
 
-Requires PHP 8.6, Composer and Podman.
+Requires PHP 8.6, Composer and Podman. Start the engine as shown in [`docs/01-engine.md`](docs/01-engine.md), and put its key
+in `~/.config/local-ai-harness/engine-key`.
 
 ```bash
 composer install
 bin/harness doctor
+bin/harness run "What is the bug in src/calculator.php?" --project playground
 
 vendor/bin/pest           # tests
 vendor/bin/mago lint      # code quality
