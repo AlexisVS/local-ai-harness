@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use LocalAiHarness\Runtime\Container;
+use LocalAiHarness\Runtime\Network;
 use Symfony\Component\Process\Process;
 
 /** @return array{bool, bool} whether a program with Internet access reaches this machine, and has a network */
@@ -15,7 +16,7 @@ function reach(string $address): array
     $port = (int) substr((string) strrchr((string) stream_socket_get_name($server, false), ':'), 1);
     $script = "cat /proc/net/route | grep -c . ; (exec 3<>/dev/tcp/{$address}/{$port}) 2>/dev/null && echo reached";
     $process = new Process(
-        new Container()->command('engine', [], ['/usr/bin/bash', '-c', $script], network: true),
+        new Container()->command('engine', [], ['/usr/bin/bash', '-c', $script], Network::Internet),
         env: Container::environment([]),
         timeout: 20,
     );
@@ -37,7 +38,7 @@ it('keeps the services of this machine away from a program that uses the Interne
 
 it('closes the local network', function (): void {
     $process = new Process(
-        new Container()->command('engine', [], ['/usr/bin/cat', '/proc/net/route'], network: true),
+        new Container()->command('engine', [], ['/usr/bin/cat', '/proc/net/route'], Network::Internet),
         env: Container::environment([]),
         timeout: 20,
     );

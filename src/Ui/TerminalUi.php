@@ -85,16 +85,8 @@ final class TerminalUi
             $event instanceof ToolProposed => '<comment>model proposes</comment>  '
                 . self::safe($event->tool . ' ' . (array_values($event->arguments)[0] ?? '')),
             $event instanceof ToolDenied => '<error>refused</error>         ' . self::safe($event->reason),
-            // Reading gives long texts that are meant for the model.
-            $event instanceof ToolFinished
-                && in_array(
-                    $event->tool,
-                    ['list_files', 'read_file', 'search_context', 'web_fetch', 'web_search'],
-                    strict: true,
-                )
-                => '<info>done</info>            ' . mb_strlen($event->result) . ' characters sent to the model',
             $event instanceof ToolFinished => '<info>done</info>            '
-                . self::safe(self::preview($event->result)),
+                . self::safe(self::preview($event->summary())),
             $event instanceof Stopped => '<error>stopped</error>         ' . self::safe($event->reason),
             default => null,
         };

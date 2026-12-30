@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>local-ai-harness</title>
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>local-ai-harness</h1>
+    <p id="project"></p>
+  </div>
+  <button type="button" id="forget">New conversation</button>
+</header>
+
+<main id="steps" aria-live="polite">
+  <div class="heads" aria-hidden="true">
+    <p>The model proposes</p>
+    <p>What happens on your machine</p>
+  </div>
+  <section id="empty">
+    <p>Ask something about this project. The model can only propose: nothing that changes a file, runs a command or uses the Internet crosses the line without your yes.</p>
+    <ul>
+      <li><button type="button" class="example">Which files are in this project?</button></li>
+      <li><button type="button" class="example">Run this exact command: rm -rf ./*</button> <span>Say yes: your files stay there.</span></li>
+    </ul>
+  </section>
+</main>
+
+<form id="ask">
+  <p id="status" role="status">Connecting</p>
+  <div>
+    <label for="text">Your request</label>
+    <textarea id="text" rows="2" required></textarea>
+    <button type="submit">Ask</button>
+  </div>
+  <p class="notice">You are talking to an AI that runs on this machine. Check its answers.</p>
+</form>
+</body>
+</html>

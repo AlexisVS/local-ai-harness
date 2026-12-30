@@ -5,7 +5,7 @@ None of it was modified, except that parts that are not needed were left out.
 |---|---|---|---|
 | FrankenPHP | 1.14.3 | MIT | https://github.com/php/frankenphp/tree/v1.14.3 |
 | - with Caddy | 2.11.9 | Apache-2.0 | https://github.com/caddyserver/caddy/tree/v2.11.9 |
-| - with Mercure | | AGPL-3.0 | https://github.com/dunglas/mercure |
+| - with Mercure | 1.1.10 | AGPL-3.0 | mercure-source.tar.gz, next to this file in each release |
 | - with PHP and its libraries | 8.6.1 | PHP and others | https://github.com/php/php-src, https://github.com/crazywhalecc/static-php-cli |
 | llama.cpp | 1.2.0 | MIT | https://github.com/ggml-org/llama.cpp/tree/v1.2.0 |
 | - with a few programs and libraries of Ubuntu 26.04 | | GPL, LGPL, MIT and others, in engine/usr/share/doc | https://packages.ubuntu.com |

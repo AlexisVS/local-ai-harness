@@ -52,11 +52,28 @@ A program with Internet access can still send what it knows to anyone: that is w
 
 What we lost: the memory of an MCP server is no longer limited.
 
-## When the sandbox is blocked
+## On Ubuntu
 
-`harness doctor` says `cannot isolate programs` when the system does not let programs create user namespaces. Some versions
-of Ubuntu do this by default. Nothing can run without a sandbox, and the harness cannot change that setting: it belongs to
-the administrator of the machine. We have not tried such a system.
+Since version 23.10, Ubuntu does not let programs create a sandbox, unless the administrator installs a rule for them.
+`harness doctor` detects it. You need this once:
+
+```bash
+./harness apparmor     # read the rule first
+./harness apparmor | sudo tee /etc/apparmor.d/local-ai-harness
+sudo apparmor_parser -r /etc/apparmor.d/local-ai-harness
+```
+
+The rule only names bubblewrap and pasta, in the folder of the harness. **It has a cost:** this folder is yours, so a
+malicious program that already runs under your account could put itself there, and escape this protection of Ubuntu. To
+remove the rule:
+
+```bash
+sudo apparmor_parser -R /etc/apparmor.d/local-ai-harness
+sudo rm /etc/apparmor.d/local-ai-harness
+```
+
+On other systems, `doctor` may also say `cannot isolate programs`. Nothing can run without a sandbox, and the harness cannot
+change that setting: it belongs to the administrator of the machine.
 
 ## Build it
 
@@ -72,3 +89,5 @@ and checked against a SHA-256 digest.
 
 On 2026-12-30, in Debian and Alpine containers without PHP, Podman, bubblewrap or Internet: `doctor`, a summary of a file,
 and the refusal to read `.env`. On Fedora: the same, plus the web search and two MCP servers.
+
+In an Ubuntu 26.04 virtual machine, with the rule above: `doctor`, a summary of a file, the web page and the web search.

@@ -86,7 +86,10 @@ final class McpCommand extends Command
         $variables = $input->getOption('env');
         $server = McpServer::fromCommand($name, $command, $input->getOption('network') === true, $variables);
         $servers = $this->file->load();
-        if (in_array($name, array_column($servers, 'name'), strict: true)) {
+        if (
+            array_key_exists($name, $this->file->unusable())
+            || in_array($name, array_column($servers, 'name'), strict: true)
+        ) {
             throw new McpFailed("{$name} already exists. First: harness mcp remove {$name}");
         }
 
@@ -164,6 +167,10 @@ final class McpCommand extends Command
     private function list(OutputInterface $output): void
     {
         $servers = $this->file->load();
+        foreach ($this->file->unusable() as $name => $reason) {
+            self::write($output, "{$name}  cannot be used. {$reason}");
+            self::write($output, "    To remove it: harness mcp remove {$name}");
+        }
         if ($servers === []) {
             self::write($output, "No MCP server yet.\n\n" . self::HELP);
         }
@@ -178,6 +185,13 @@ final class McpCommand extends Command
 
     private function remove(string $name, OutputInterface $output): void
     {
+        if (array_key_exists($name, $this->file->unusable())) {
+            $this->file->forget($name);
+            self::write($output, "{$name} was removed.");
+
+            return;
+        }
+
         $servers = $this->file->load();
         $server = array_find($servers, static fn(McpServer $server): bool => $server->name === $name);
         if ($server === null) {

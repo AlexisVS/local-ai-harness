@@ -10,7 +10,7 @@ rm -rf "$STAGE"
 mkdir -p "$STAGE/app" dist
 
 # Work on a copy, so that the development dependencies stay in place.
-cp -r bin src composer.json composer.lock "$STAGE/app"
+cp -r bin src web composer.json composer.lock "$STAGE/app"
 tools/php .build/composer.phar install -d "$STAGE/app" --no-dev --no-interaction --no-progress --quiet \
   --classmap-authoritative
 for folder in bin engine search; do
@@ -49,6 +49,6 @@ mv dist/harness.new dist/harness
     cat "$license"
   done
 } > dist/LICENSES.txt
-cp .build/download/{searxng-source.tar.gz,passt-source.tar.xz} dist/
+cp .build/download/{searxng-source.tar.gz,mercure-source.tar.gz,passt-source.tar.xz} dist/
 (cd dist && sha256sum harness > harness.sha256)
 ls -lh dist

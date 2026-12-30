@@ -16,6 +16,8 @@ PASTA_SHA256=2698ffd31210ebb101cfcae26b548b1de7f0876fc1c9b3926ccfd8c7d4624362
 ENGINE=ghcr.io/ggml-org/llama.cpp@sha256:e3f7294ef852457f7eaebcd34bf021e26a5d3433d5f8f01183787debd3e109ca
 SEARCH=docker.io/searxng/searxng@sha256:98cd9865379b7e9140baffe5f2f6682a707ace5360c1f8dc4b47ae94f3790fa8
 SEARCH_SOURCE=https://github.com/searxng/searxng/archive/66aa12c6f5fa1a76d4be1918c6c1cd296f18a749.tar.gz
+# The version inside FrankenPHP: "frankenphp build-info" shows it.
+MERCURE_SOURCE=https://github.com/dunglas/mercure/archive/c92961896685610459d2f70fcb087f1b29db12ac.tar.gz
 CHAT_MODEL=https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/f6d5376be1edb4d416d56da11e5397a961aca8ae/Qwen3.5-2B-Q4_K_M.gguf
 CHAT_MODEL_SHA256=aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223
 SEARCH_MODEL=https://huggingface.co/bartowski/granite-embedding-107m-multilingual-GGUF/resolve/52fed1c818636b7cb8c4e4e3ae73189efeb78081/granite-embedding-107m-multilingual-Q8_0.gguf
@@ -41,10 +43,11 @@ download "$PASTA" "$PASTA_SHA256" .build/download/passt-source.tar.xz
 download "$CHAT_MODEL" "$CHAT_MODEL_SHA256" "$OUT/models/chat.gguf"
 download "$SEARCH_MODEL" "$SEARCH_MODEL_SHA256" "$OUT/models/embedding.gguf"
 chmod +x "$OUT/bin/frankenphp"
-if [ ! -f .build/download/searxng-source.tar.gz ]; then
-  # GitHub makes this archive on demand: its digest can change, the commit in its name cannot.
-  curl -fsSL -o .build/download/searxng-source.tar.gz "$SEARCH_SOURCE"
-fi
+# GitHub makes these archives on demand: their digest can change, the commit in their name cannot.
+for source in "searxng $SEARCH_SOURCE" "mercure $MERCURE_SOURCE"; do
+  file=".build/download/${source%% *}-source.tar.gz"
+  [ -f "$file" ] || curl -fsSL -o "$file" "${source#* }"
+done
 
 # So that "php" works, in the tools of this project and in the sandbox.
 cat > "$OUT/bin/php" <<'SH'
@@ -123,7 +126,7 @@ printf 'user:x:1000:1000::/tmp:/bin/sh\n' > /out/etc/passwd
 tar -c -C /out . >&3
 SH
   # Places where the harness puts files and folders when it starts.
-  mkdir -p "$OUT"/engine.new/{proc,dev,tmp,session,models,cache,opt,etc/ssl}
+  mkdir -p "$OUT"/engine.new/{proc,dev,tmp,session,models,cache,opt,web,etc/ssl}
   touch "$OUT"/engine.new/etc/{resolv.conf,hosts}
   mv "$OUT/engine.new" "$OUT/engine"
 fi

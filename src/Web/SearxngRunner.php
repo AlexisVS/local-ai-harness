@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LocalAiHarness\Web;
 
 use LocalAiHarness\Engine\EngineRunner;
+use LocalAiHarness\Runtime\Network;
 use LocalAiHarness\Runtime\Service;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -49,7 +50,7 @@ final readonly class SearxngRunner implements EngineRunner
                     ...['--tmpfs', '/var/cache/searxng', '--chdir', '/usr/local/searxng'],
                 ],
                 ['/usr/local/searxng/.venv/bin/granian', 'searx.webapp:app'],
-                network: true,
+                Network::Internet,
             ),
             [
                 'SEARXNG_SETTINGS_PATH' => '/session/settings.yml',

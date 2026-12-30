@@ -1,7 +1,7 @@
 php-version = "8.6"
 
 [source]
-paths = ["bin", "src", "tests"]
+paths = ["bin", "src", "tests", "web"]
 includes = ["vendor"]
 
 [linter.rules]

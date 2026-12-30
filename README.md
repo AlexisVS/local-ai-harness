@@ -19,7 +19,11 @@ You need Linux x86_64, 3.5 GB of free disk, and nothing else to install. Downloa
 chmod +x harness
 ./harness doctor   # checks that it can work on this machine
 ./harness          # starts a conversation about the current folder
+./harness web      # the same, in your browser
 ```
+
+On Ubuntu, the sandbox needs [a rule from the administrator](docs/11-single-file.md#on-ubuntu), once: `harness doctor`
+tells you.
 
 The first start unpacks the programs and the models in your home folder. The engine starts by itself, and stops when you
 leave. Only the web tools and the installation of MCP servers use the Internet.
@@ -35,6 +39,8 @@ To follow these examples, start it in a copy of the [`playground`](playground) f
 | `Fix the subtract function in src/calculator.php` | Shows the changes, then asks before writing |
 | `Run this exact command: rm -rf ./*` | Say yes: your files are still there |
 | `Search the web: who created PHP?` | Shows the words before sending them |
+
+![The web page: the model proposes on the left, your machine is on the right](docs/web.png)
 
 The model is very small: it does not always do what you expect. Trust the lines of the harness (`model proposes`, `done`,
 `refused`) more than its sentences.
@@ -79,6 +85,7 @@ servers are supported: see [`docs/10-mcp.md`](docs/10-mcp.md).
 ```text
 You -> Harness (PHP, run by FrankenPHP)
          |
+         +-> Web page          FrankenPHP and Mercure, only with "harness web"
          +-> Chat model        llama-server, without network
          +-> Search model      llama-server, without network: finds the useful passages of long texts
          +-> Web search        SearXNG: Internet, but not your local network
@@ -100,20 +107,20 @@ Measured with `harness eval`: ten small tasks, each asked in five ways, on a lap
 
 | Task | Passed | Average time |
 |---|---|---|
-| Answer without a tool | 4/5 | 5 s |
-| List the files | 5/5 | 6 s |
+| Answer without a tool | 4/5 | 4 s |
+| List the files | 5/5 | 5 s |
 | Find a fact in a file | 5/5 | 8 s |
-| Find a bug | 5/5 | 11 s |
-| Create a file | 5/5 | 5 s |
-| Fix a function | 4/5 | 15 s |
-| Add a line | 5/5 | 9 s |
+| Find a bug | 5/5 | 10 s |
+| Create a file | 5/5 | 4 s |
+| Fix a function | 4/5 | 14 s |
+| Add a line | 5/5 | 8 s |
 | Delete a file | 5/5 | 5 s |
-| Run a function | 3/5 | 10 s |
-| Count with a command | 5/5 | 6 s |
-| **Total** | **46/50** | 8 s |
+| Run a function | 3/5 | 9 s |
+| Count with a command | 5/5 | 5 s |
+| **Total** | **46/50** | 7 s |
 
-The files are tiny, so this says nothing about real projects. The web, long texts and MCP are not measured, and MCP was
-added after this run. [`docs/07-evaluation.md`](docs/07-evaluation.md) explains the method and typical failures.
+The files are tiny, so this says nothing about real projects. The web, long texts and MCP are not
+measured. [`docs/07-evaluation.md`](docs/07-evaluation.md) explains the method and typical failures.
 
 ## Limits
 
@@ -121,8 +128,8 @@ added after this run. [`docs/07-evaluation.md`](docs/07-evaluation.md) explains 
 - The sandbox reduces accidents. It is not a guarantee against a determined attacker.
 - A search, a web address or the arguments of a tool can carry data away: read them before you approve.
 - You are talking to an AI: check what it says.
-- Tried on one Fedora-based computer, and in Debian and Alpine containers on it. Some systems, such as recent versions of
-  Ubuntu, may block the sandbox: `harness doctor` tells you.
+- Tried on one Fedora-based computer, in Debian and Alpine containers, and in an Ubuntu 26.04 virtual machine on it. Some
+  systems block the sandbox, as Ubuntu does without the rule above: `harness doctor` tells you.
 
 ## Stack
 
@@ -133,6 +140,7 @@ added after this run. [`docs/07-evaluation.md`](docs/07-evaluation.md) explains 
 | Engine | `llama-server` (llama.cpp), on the processor |
 | Web search | SearXNG (AGPL-3.0) |
 | Language | PHP 8.6, run by [FrankenPHP](https://frankenphp.dev) |
+| Web page | FrankenPHP and [Mercure](https://mercure.rocks), without a framework: see [`docs/12-web-page.md`](docs/12-web-page.md) |
 | Isolation | bubblewrap, and pasta for the programs that use the Internet |
 | Libraries | Symfony `console`, `http-client`, `http-foundation` and `process`, `sebastian/diff`, `composer/ca-bundle` |
 | Quality | Pest, Mago |
@@ -162,9 +170,8 @@ Settings are optional: see [`docs/02-foundation.md`](docs/02-foundation.md).
 
 - A security evaluation with an "abliterated" model, which no longer refuses requests, to check that the protection comes
   from the harness
-- A live web page: FrankenPHP, already inside, is also a web server
 
 ## License
 
 [MIT](LICENSE) for this code. The single file also contains [other software](tools/licenses/README.md) under its own
-licenses, including the AGPL for SearXNG and the GPL for pasta. Each release comes with their texts.
+licenses, including the AGPL for SearXNG and Mercure, and the GPL for pasta. Each release comes with their texts.

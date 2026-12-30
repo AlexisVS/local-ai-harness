@@ -18,15 +18,15 @@ final readonly class Container
      *
      * @return list<string>
      */
-    public function command(string $system, array $options, array $program, bool $network = false): array
+    public function command(string $system, array $options, array $program, Network $network = Network::None): array
     {
         return [
-            ...($network ? $this->internet() : []),
+            ...($network === Network::Internet ? $this->internet() : []),
             $this->runtime->sandbox(),
             // New namespaces for everything: files, processes, users, and a network with nothing in it...
             ...['--unshare-user', '--unshare-all', '--disable-userns'],
             // ...or the one that internet() prepared, which is not the network of this machine.
-            ...($network ? ['--share-net'] : []),
+            ...($network === Network::None ? [] : ['--share-net']),
             // Nothing stays behind when the harness stops, even if it crashes.
             '--die-with-parent',
             '--new-session',

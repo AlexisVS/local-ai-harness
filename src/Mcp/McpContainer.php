@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LocalAiHarness\Mcp;
 
 use LocalAiHarness\Runtime\Container;
+use LocalAiHarness\Runtime\Network;
 use LocalAiHarness\Runtime\Runtime;
 use Symfony\Component\Process\Exception\ExceptionInterface;
 use Symfony\Component\Process\Process;
@@ -67,7 +68,7 @@ final readonly class McpContainer
             'engine',
             ['--ro-bind', $program, '/opt', '--bind', $this->cache($server), '/cache'],
             $server->command,
-            network: $install || $server->network,
+            $install || $server->network ? Network::Internet : Network::None,
         );
     }
 

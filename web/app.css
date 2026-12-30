@@ -1,0 +1,151 @@
+/* The line in the middle is the harness: the model stays on its left. */
+:root {
+  color-scheme: light dark;
+  --fog: light-dark(#e6ebf0, #17202e);
+  --sheet: light-dark(#f6f8fa, #1e2939);
+  --ink: light-dark(#16233b, #e3e9f1);
+  --soft: light-dark(#55647c, #9cabc1);
+  --wait: light-dark(#e09f00, #f4b92e);
+  --yes: light-dark(#0b7452, #4cc79a);
+  --no: light-dark(#b0282e, #ff8a86);
+  --code: ui-monospace, "Cascadia Code", "DejaVu Sans Mono", monospace;
+  --line: 4px;
+}
+
+*, ::after { box-sizing: border-box; margin: 0; }
+
+body {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  height: 100dvh;
+  background: var(--fog);
+  color: var(--ink);
+  font: 1.0625rem/1.55 Seravek, "Gill Sans Nova", Ubuntu, Calibri, "DejaVu Sans", sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: .8rem 1.5rem;
+}
+h1 { font-size: 1.0625rem; font-weight: 650; }
+#project { color: var(--soft); font-size: .9375rem; overflow-wrap: anywhere; }
+
+button {
+  min-height: 2.5rem;
+  padding: .35rem 1rem;
+  border: 1.5px solid currentcolor;
+  border-radius: 4px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+button:hover:not(:disabled) { background: var(--fog); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--wait); outline-offset: 2px; }
+
+main {
+  position: relative;
+  overflow-y: auto;
+  background:
+    linear-gradient(var(--ink), var(--ink)) 50% 0 / var(--line) 100% no-repeat local,
+    linear-gradient(to right, var(--sheet) 50%, var(--fog) 50%) local;
+  padding-bottom: 2rem;
+}
+.heads, .step { display: grid; grid-template-columns: 1fr 1fr; }
+.heads > *, .step > .left, .step > .right { padding: .6rem 2rem; min-width: 0; }
+.heads {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: var(--soft);
+  background:
+    linear-gradient(var(--ink), var(--ink)) 50% 0 / var(--line) 100% no-repeat,
+    linear-gradient(to right, var(--sheet) 50%, var(--fog) 50%);
+}
+
+.left > *, .right > * { max-width: 34rem; }
+.left { margin-left: auto; width: 100%; max-width: 40rem; }
+.right { max-width: 44rem; }
+
+.request { font-size: 1.25rem; font-weight: 600; line-height: 1.35; padding-top: 1.4rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+.answer code { font-family: var(--code); font-size: .9em; }
+
+/* An action goes up to the line. The lamp on the line says what the harness decided. */
+.action { position: relative; }
+.action .left { text-align: right; padding-right: 2.2rem; }
+.action .left > * { margin-left: auto; }
+.action code { font-family: var(--code); font-size: .9375rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.action::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - .6rem);
+  top: .78rem;
+  width: 1.2rem;
+  height: 1.2rem;
+  border: var(--line) solid var(--ink);
+  border-radius: 50%;
+  background: var(--sheet);
+}
+.action[data-state="waiting"]::after { background: var(--wait); }
+.action[data-state="done"]::after { background: var(--yes); }
+.action[data-state="refused"]::after { background: var(--no); border-radius: 2px; }
+.action .right { padding-left: 2.2rem; }
+.action[data-state="refused"] .right { color: var(--no); }
+
+pre {
+  font: .875rem/1.5 var(--code);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 24rem;
+  overflow-y: auto;
+}
+.preview { text-align: left; margin-top: .6rem; padding: .7rem .9rem; background: var(--fog); border-radius: 4px; }
+/* What the user approves is never cut nor hidden. */
+.action .preview { max-height: none; }
+.added { color: var(--yes); }
+.removed { color: var(--no); }
+
+.decide p { font-weight: 600; margin-bottom: .5rem; }
+.decide .allow { background: var(--yes); border-color: var(--yes); color: var(--sheet); font-weight: 600; }
+.decide .allow:hover { background: var(--ink); border-color: var(--ink); }
+.decide button + button { margin-left: .5rem; }
+
+.stopped { color: var(--no); }
+
+#empty { width: 50%; max-width: 40rem; margin-left: max(0px, calc(50% - 40rem)); padding: 1.5rem 2rem; }
+#empty ul { list-style: none; padding: 0; margin-top: 1rem; display: grid; gap: .7rem; justify-items: start; }
+#empty button { text-align: left; }
+#empty span { display: block; color: var(--soft); font-size: .9375rem; }
+
+form { padding: .8rem 1.5rem 1rem; border-top: var(--line) solid var(--ink); }
+form > * { max-width: 60rem; margin-inline: auto; }
+form div { display: grid; grid-template-columns: 1fr auto; gap: .3rem .8rem; }
+label { grid-column: 1 / -1; font-size: .9375rem; }
+textarea {
+  padding: .5rem .7rem;
+  border: 1.5px solid var(--soft);
+  border-radius: 4px;
+  background: var(--sheet);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+#status { min-height: 1.6em; color: var(--soft); }
+#status.lost { color: var(--no); font-weight: 600; }
+.notice { margin-top: .5rem; color: var(--soft); font-size: .9375rem; }
+
+/* On a phone, the line moves to the left and both sides follow each other. */
+@media (max-width: 760px) {
+  main { background: linear-gradient(var(--ink), var(--ink)) 1rem 0 / var(--line) 100% no-repeat local, var(--sheet); }
+  .step { display: block; }
+  .heads { display: none; }
+  .step > .left, .step > .right, .action .left, .action .right { padding: .35rem 1rem .35rem 2.6rem; text-align: left; max-width: none; }
+  .action .left > * { margin-left: 0; }
+  .action::after { left: calc(1rem + var(--line) / 2 - .6rem); top: .5rem; }
+  #empty { width: auto; margin: 0; padding: 1rem 1rem 1rem 2.6rem; }
+}

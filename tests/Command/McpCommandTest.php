@@ -75,3 +75,15 @@ it('lists and removes', function () use ($add): void {
     expect(is_dir("{$data}/mcp/demo"))->toBeFalse();
     expect(mcp($file, ['action' => 'remove', 'name' => 'demo'])->getStatusCode())->toBe(1);
 });
+
+it('shows and removes a server that this version cannot run', function (): void {
+    $path = tempFolder() . '/mcp.json';
+    file_put_contents($path, '{"demo": {"image": "x", "command": []}}');
+    $tester = new CommandTester(new McpCommand(new McpFile($path), mcpContainer()));
+
+    $tester->execute(['action' => 'list']);
+    expect($tester->getDisplay())->toContain('demo')->toContain('cannot be used');
+
+    $tester->execute(['action' => 'remove', 'name' => 'demo']);
+    expect($tester->getStatusCode())->toBe(0)->and(file_get_contents($path))->toBe("{}\n");
+});

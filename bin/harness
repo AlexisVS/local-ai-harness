@@ -4,13 +4,16 @@
 declare(strict_types=1);
 
 use Composer\CaBundle\CaBundle;
+use LocalAiHarness\Browser\BrowserServer;
 use LocalAiHarness\Command\AgentFactory;
+use LocalAiHarness\Command\AppArmorCommand;
 use LocalAiHarness\Command\ChatCommand;
 use LocalAiHarness\Command\DoctorCommand;
 use LocalAiHarness\Command\EngineLauncher;
 use LocalAiHarness\Command\EvalCommand;
 use LocalAiHarness\Command\McpCommand;
 use LocalAiHarness\Command\RunCommand;
+use LocalAiHarness\Command\WebCommand;
 use LocalAiHarness\Config\Config;
 use LocalAiHarness\Config\InvalidConfig;
 use LocalAiHarness\Context\EmbeddingClient;
@@ -44,12 +47,18 @@ try {
     $mcpFile = new McpFile($home . '/.config/local-ai-harness/mcp.json');
     $mcpContainer = new McpContainer($home . '/.local/share/local-ai-harness');
     $mcp = new McpServers($mcpFile->load(), $mcpContainer);
+    $unusable = array_keys($mcpFile->unusable());
 } catch (InvalidConfig|McpFailed $error) {
     fwrite(STDERR, $error->getMessage() . PHP_EOL);
     exit(1);
 }
 
-$application = new Application('local-ai-harness', '0.3.0');
+if ($unusable !== [] && ($argv[1] ?? '') !== 'mcp') {
+    fwrite(STDERR, 'Some MCP servers cannot be used: run "harness mcp list" to see why.' . PHP_EOL);
+}
+
+$application = new Application('local-ai-harness', '0.4.0');
+$application->addCommand(new AppArmorCommand());
 $application->addCommand(new DoctorCommand([new SandboxCheck(), new EngineCheck()]));
 
 $container = new Container();
@@ -83,6 +92,8 @@ $agents = new AgentFactory($engine, $home, new PageFetcher($web), $embedder, $se
 $launcher = new EngineLauncher(...$runners);
 $application->addCommand(new ChatCommand($agents, $launcher));
 $application->addCommand(new RunCommand($agents, $launcher));
+$browser = new BrowserServer(new Service($container, 'web'));
+$application->addCommand(new WebCommand($agents, new EngineLauncher(...[...$runners, $browser]), $browser));
 // Every action is approved during the evaluation, so it gets a web without any page or result.
 $noWeb = new MockHttpClient(static fn(): MockResponse => new MockResponse('{"results": []}'));
 $evaluation = new Evaluation($engine, new PageFetcher($noWeb), $embedder, new SearxngClient($noWeb));
