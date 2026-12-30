@@ -28,8 +28,9 @@ A small model makes mistakes, so most of the code handles them. In all these cas
 | Unknown tool, broken or missing arguments | Tells the model, which can try again |
 | Tool call written in the middle of the text | Asks the model to try again |
 | Answer cut off because it is too long | Stops |
-| Same action proposed 3 times | Stops |
-| No answer after 8 steps | Stops |
+| Same action proposed again, with no file changed since | Not run and not asked again; the model is told so |
+| Same action proposed 3 times | Stops the actions, then asks the model for a conclusion |
+| No answer after 8 steps | Stops the actions, then asks the model for a conclusion |
 
 ## What the model can read
 

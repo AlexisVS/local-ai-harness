@@ -44,6 +44,12 @@ done            Exit code: 0 (temporary copy: the real files did not change)
 
 The model may still announce that the file was created. Trust the lines of the harness.
 
+## Calling a function of the project
+
+Asked for `add(45, 55)`, the model first ran `php -r "echo add(45, 55);"` again and again: it forgot to load the file. The
+description of `run_command` now shows an example with `require`. In the three tries that followed, the answer was 100 each
+time, though once the model simply computed `45 + 55` without the function.
+
 ## Tried with the real model
 
 On 2026-12-30, one run each, in French, on a copy of `playground/`:

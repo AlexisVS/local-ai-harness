@@ -23,7 +23,10 @@ final readonly class RunShell implements Tool
     public function description(): string
     {
         return (
-            'Run a shell command, to test or to search. It works on a temporary copy: '
+            'Run a shell command in the project folder, to test, to search or to call existing code. '
+            . 'Each command starts from scratch, so load the file first: '
+            . 'php -r \'require "path/file.php"; echo name(1, 2);\' '
+            . 'It works on a temporary copy: '
             . 'to create, change or delete a file, use the other tools.'
         );
     }

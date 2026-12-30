@@ -6,7 +6,7 @@ namespace LocalAiHarness\Agent\Event;
 
 use LocalAiHarness\Agent\Event;
 
-/** The loop ended without an answer. */
+/** The loop was stopped before the model finished. */
 final readonly class Stopped implements Event
 {
     public function __construct(

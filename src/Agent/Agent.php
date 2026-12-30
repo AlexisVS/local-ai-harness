@@ -30,7 +30,12 @@ final class Agent
     /** Short and constant: the engine keeps it in its cache instead of reading it at every step. */
     private const string PROMPT =
         'You are a coding assistant working in a project folder. Use the tools to act. '
+            . 'To run or calculate something, use run_command. Change a file only when the user asks for it. '
             . 'Paths are relative to the project. Answer briefly, in the language of the user.';
+
+    private const string CONCLUDE =
+        'Stop using tools. In one or two sentences, in my language, tell me what you found, '
+            . 'what did not work, and what you need from me.';
 
     private const array SCHEMA = [
         'type' => 'object',
@@ -45,6 +50,9 @@ final class Agent
 
     /** @var list<array<string, mixed>> what was said so far, without the requests that failed */
     private array $conversation;
+
+    /** @var array<string, int> how many times each action was proposed since the last change of a file */
+    private array $done = [];
 
     /**
      * @param \Closure(Action): bool $approve asks the user
@@ -66,12 +74,12 @@ final class Agent
         $this->conversation = [['role' => 'system', 'content' => self::PROMPT]];
     }
 
-    /** Returns the answer, or null if the loop had to stop. */
+    /** Returns the answer, or null if there is none. */
     public function run(string $request, bool $structured = false): ?string
     {
         $messages = $this->conversation;
         $messages[] = ['role' => 'user', 'content' => $request];
-        $seen = [];
+        $this->done = [];
 
         for ($step = 0; $step < self::MAX_STEPS; $step++) {
             ($this->listener)(new ModelAsked());
@@ -95,20 +103,49 @@ final class Agent
             $messages[] = self::proposal($reply);
             foreach ($reply->toolCalls as $call) {
                 $key = $call->name . $call->arguments;
-                $seen[$key] = ($seen[$key] ?? 0) + 1;
-                if ($seen[$key] === self::MAX_REPEATS) {
-                    return $this->stop('The model proposed the same action ' . self::MAX_REPEATS . ' times.');
-                }
-
+                $this->done[$key] = ($this->done[$key] ?? 0) + 1;
                 $messages[] = [
                     'role' => 'tool',
                     'tool_call_id' => $call->id,
-                    'content' => self::withoutMarkers($this->handle($call)),
+                    'content' => self::withoutMarkers(
+                        $this->done[$key] === 1 ? $this->handle($call) : $this->refuseToRepeat($call),
+                    ),
                 ];
+
+                if (($this->done[$key] ?? 0) === self::MAX_REPEATS) {
+                    $reason = 'The model proposed the same action ' . self::MAX_REPEATS . ' times.';
+
+                    return $this->conclude($messages, $reason, $structured);
+                }
             }
         }
 
-        return $this->stop('No answer after ' . self::MAX_STEPS . ' steps.');
+        return $this->conclude($messages, 'No answer after ' . self::MAX_STEPS . ' steps.', $structured);
+    }
+
+    /** The result would be the same, and the user should not have to answer the same question twice. */
+    private function refuseToRepeat(ToolCall $call): string
+    {
+        ($this->listener)(new ToolDenied($call->name, 'The model already tried exactly this.'));
+
+        return 'Error: you already did exactly this, and nothing changed since. Do something else, or answer the user.';
+    }
+
+    /**
+     * Stops the actions, but gives the model a last chance to explain itself.
+     *
+     * @param list<array<string, mixed>> $messages
+     */
+    private function conclude(array $messages, string $reason, bool $structured): ?string
+    {
+        ($this->listener)(new Stopped($reason));
+        ($this->listener)(new ModelAsked());
+
+        $messages[] = ['role' => 'user', 'content' => self::CONCLUDE];
+        $reply = $this->engine->chat($messages, $this->tools->definitions());
+        $useless = $reply->cutOff || $reply->toolCalls !== [] || str_contains($reply->text, '<tool_call>');
+
+        return $useless || trim($reply->text) === '' ? null : $this->answer($messages, $reply->text, $structured);
     }
 
     /** Checks one proposed action, does it if it is allowed, and returns what the model will read. */
@@ -133,6 +170,11 @@ final class Agent
             ($this->listener)(new ToolDenied($call->name, $error->getMessage()));
 
             return 'Error: ' . $error->getMessage();
+        }
+
+        // The files are different now: reading or testing them again makes sense.
+        if (in_array($call->name, ['write_file', 'delete_file'], strict: true)) {
+            $this->done = [];
         }
 
         ($this->listener)(new ToolFinished($call->name, $result));

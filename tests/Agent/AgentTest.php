@@ -123,32 +123,85 @@ it('asks again when a tool call is lost in the text', function (): void {
     expect($answer)->toBe('Done.')->and($engine->received[1][3]['role'])->toBe('user');
 });
 
-it('stops when the model repeats the same call', function (): void {
-    $same = '{"path":"notes.txt"}';
-    [$answer, $events] = play(
-        new FakeEngine(calls('read_file', $same), calls('read_file', $same), calls('read_file', $same)),
+it('does not do the same thing twice, nor ask about it again', function (bool $approve): void {
+    $asked = 0;
+    $same = '{"command":"cat missing"}';
+    $engine = new FakeEngine(calls('run_command', $same), calls('run_command', $same), says('It is missing.'));
+    $agent = new Agent(
+        $engine,
+        new ToolRegistry([new RunShell(new BubblewrapSandbox(tempProject()))]),
+        new Policy(),
+        static function () use (&$asked, $approve): bool {
+            $asked++;
+
+            return $approve;
+        },
+        static fn(Event $event): null => null,
     );
 
-    expect($answer)
-        ->toBeNull()
-        ->and(end($events))
-        ->toEqual(new Stopped('The model proposed the same action 3 times.'))
-        ->and(array_filter($events, static fn(Event $event): bool => $event instanceof ToolFinished))
-        ->toHaveCount(2);
+    expect($agent->run('Look'))
+        ->toBe('It is missing.')
+        ->and($asked)
+        ->toBe(1)
+        ->and($engine->received[2][5]['content'])
+        ->toContain('already');
+})->with(['approved the first time' => true, 'refused the first time' => false]);
+
+it('can do the same thing again after a file changed', function (): void {
+    $project = tempProject();
+    $read = '{"path":"notes.txt"}';
+    $engine = new FakeEngine(
+        calls('read_file', $read),
+        calls('write_file', '{"path":"notes.txt","content":"New"}'),
+        calls('read_file', $read),
+        says('Done.'),
+    );
+    $agent = new Agent(
+        $engine,
+        new ToolRegistry([new ReadFile(new PathGuard($project)), new WriteFile(new PathGuard($project))]),
+        new Policy(),
+        static fn(): bool => true,
+        static fn(Event $event): null => null,
+    );
+    $agent->run('Change it');
+
+    expect($engine->received[3][7]['content'])->toBe('New');
 });
 
-it('stops after 8 steps', function (): void {
-    $replies = array_map(static fn(int $i): Reply => calls('read_file', "{\"path\":\"{$i}.txt\"}"), range(1, 9));
-    $engine = new FakeEngine(...$replies);
+it('asks for a conclusion when the model goes round in circles', function (): void {
+    $same = calls('read_file', '{"path":"notes.txt"}');
+    $engine = new FakeEngine($same, $same, $same, says('I am stuck.'));
     [$answer, $events] = play($engine);
 
     expect($answer)
-        ->toBeNull()
-        ->and($engine->received)
-        ->toHaveCount(8)
-        ->and(end($events))
-        ->toEqual(new Stopped('No answer after 8 steps.'));
+        ->toBe('I am stuck.')
+        ->and($events)
+        ->toContainEqual(new Stopped('The model proposed the same action 3 times.'))
+        ->and(array_last($engine->received[3])['role'])
+        ->toBe('user')
+        ->and(array_filter($events, static fn(Event $event): bool => $event instanceof ToolFinished))
+        ->toHaveCount(1);
 });
+
+it('asks for a conclusion after 8 steps, and does nothing more', function (Reply $last, ?string $expected): void {
+    $replies = array_map(static fn(int $i): Reply => calls('read_file', "{\"path\":\"{$i}.txt\"}"), range(1, 8));
+    $engine = new FakeEngine(...[...$replies, $last]);
+    [$answer, $events] = play($engine);
+
+    expect($answer)
+        ->toBe($expected)
+        ->and($engine->received)
+        ->toHaveCount(9)
+        ->and($events)
+        ->toContainEqual(new Stopped('No answer after 8 steps.'))
+        ->and(array_filter($events, static fn(Event $event): bool => $event instanceof ToolProposed))
+        ->toHaveCount(8);
+})->with([
+    'a conclusion' => fn() => [says('Not found.'), 'Not found.'],
+    'yet another action' => fn() => [calls('read_file', '{"path":"notes.txt"}'), null],
+    'nothing' => fn() => [says(''), null],
+    'cut off' => fn() => [new Reply('Not fo', [], true), null],
+]);
 
 it('stops on an empty answer', function (): void {
     [$answer, $events] = play(new FakeEngine(says('  ')));
@@ -232,4 +285,19 @@ it('does not bother the user with an action that the rules refuse', function ():
     );
 
     expect($agent->run('Write'))->toBe('Sorry.');
+});
+
+it('also gives a conclusion as JSON when asked for JSON', function (): void {
+    $same = calls('read_file', '{"path":"notes.txt"}');
+    $json = '{"title":"Stuck","summary":"","steps":[]}';
+    $engine = new FakeEngine($same, $same, $same, says('I am stuck.'), says($json));
+    $agent = new Agent(
+        $engine,
+        new ToolRegistry([new ReadFile(new PathGuard(tempProject()))]),
+        new Policy(),
+        static fn(): bool => false,
+        static fn(Event $event): null => null,
+    );
+
+    expect($agent->run('Read', structured: true))->toBe($json);
 });
