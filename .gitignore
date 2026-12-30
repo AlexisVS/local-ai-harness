@@ -1,0 +1,11 @@
+.idea/
+.env
+node_modules/
+vendor/
+__pycache__/
+.venv/
+*.log
+
+# Build output
+/.build/
+/dist/

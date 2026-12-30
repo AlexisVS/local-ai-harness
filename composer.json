@@ -1,0 +1,29 @@
+{
+    "name": "alexisvs/local-ai-harness",
+    "description": "A small harness around a local AI model: the model proposes, the harness decides.",
+    "type": "project",
+    "license": "MIT",
+    "require": {
+        "php": "^8.6",
+        "symfony/console": "^8.2",
+        "symfony/http-client": "^8.2",
+        "symfony/process": "^8.2"
+    },
+    "autoload": {
+        "psr-4": { "LocalAiHarness\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "LocalAiHarness\\Tests\\": "tests/" }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "carthage-software/mago": true,
+            "pestphp/pest-plugin": true
+        }
+    },
+    "require-dev": {
+        "carthage-software/mago": "^1.74",
+        "pestphp/pest": "^5.5"
+    }
+}

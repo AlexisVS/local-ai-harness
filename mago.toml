@@ -1,0 +1,14 @@
+php-version = "8.6"
+
+[source]
+paths = ["bin", "src", "tests"]
+includes = ["vendor"]
+
+[linter.rules]
+# Pest tests read better with short calls and camelCase helpers.
+function-name = { enabled = false }
+literal-named-argument = { enabled = false }
+
+[analyzer]
+# Values decoded from JSON are "mixed" until they are checked.
+ignore = ["mixed-assignment"]

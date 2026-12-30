@@ -1,0 +1,93 @@
+# local-ai-harness
+
+A small harness around a local AI model: the model can read files, write files and run commands, and the harness decides
+what it is allowed to do.
+
+**The model proposes, the harness decides.**
+
+Work in progress. Only `harness doctor`, which checks that everything needed is ready, works today. The rest of this page
+describes the planned scope. Each step is explained in [`docs/`](docs/).
+
+## How it will work
+
+1. You type a request in the terminal.
+2. The model answers, or proposes an action.
+3. The harness checks the action, then allows it, asks you, or refuses it.
+4. The harness runs the action, sends the result back to the model and shows every step.
+
+```text
+You -> Harness (PHP, on the host) -> Engine (llama-server, in a Podman container)
+              |
+              +-> Approved command -> bubblewrap (throwaway copy of the project, no network)
+```
+
+## Tools given to the model
+
+| Tool          | Rule                                                |
+|---------------|-----------------------------------------------------|
+| Read a file   | Allowed, inside the project folder only             |
+| Write a file  | Shows the changes and asks, inside the project only |
+| Run a command | Asks, then runs in a sandbox on a throwaway copy     |
+
+A command never changes the real files, even an approved `rm -rf`. Only the write tool does.
+
+The rules live in the code, not in the prompt: they must hold whatever the model answers.
+
+## Stack
+
+| Part            | Choice                                                         |
+|-----------------|----------------------------------------------------------------|
+| Model           | Qwen3.5-2B, 4-bit GGUF (Apache 2.0)                            |
+| Engine          | `llama-server` (llama.cpp), CPU only, in a Podman container    |
+| Language        | PHP 8.6+                                                       |
+| Libraries       | `symfony/console`, `symfony/http-client`, `symfony/process`    |
+| Command sandbox | bubblewrap                                                     |
+| Tests           | Pest                                                           |
+| Code quality    | Mago                                                           |
+| Distribution    | One Linux x86_64 file containing PHP and the harness           |
+
+The engine address, the model name and the limits will be configurable.
+
+## Development
+
+Requires PHP 8.6, Composer and Podman.
+
+```bash
+composer install
+bin/harness doctor
+
+vendor/bin/pest           # tests
+vendor/bin/mago lint      # code quality
+vendor/bin/mago analyze   # types
+
+tools/build-php.sh        # once: compile the embedded PHP, in a container
+tools/build.sh            # build dist/harness
+```
+
+## Scope
+
+### Version 1
+
+- Terminal interface
+- Agent loop with a maximum number of steps
+- The three tools above, with their rules
+- One configuration file
+- Pest tests for the rules, using fake model answers
+- A `playground/` folder, the only target of real trials, run in a throwaway container when they are dangerous
+- About ten small tasks, run several times, to evaluate the real model
+
+### Later
+
+- Security evaluation with an "abliterated" model, one that no longer refuses requests, to check that the protection
+  comes from the harness and not from the model
+- Live web page, with FrankenPHP, then Mercure if needed
+
+### Out of scope for now
+
+MCP, multiple agents, web access, memory between sessions.
+
+## Limits
+
+- The model is very small and will make mistakes. It suits short tasks, not real software development.
+- The sandbox is meant to reduce accidents. It is not a guarantee against a determined attacker.
+- You are talking to an AI: check what it proposes before you approve it.

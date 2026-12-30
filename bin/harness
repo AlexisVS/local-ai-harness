@@ -1,0 +1,33 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use LocalAiHarness\Command\DoctorCommand;
+use LocalAiHarness\Config\Config;
+use LocalAiHarness\Config\InvalidConfig;
+use LocalAiHarness\Doctor\BubblewrapCheck;
+use LocalAiHarness\Doctor\EngineCheck;
+use LocalAiHarness\Doctor\PodmanCheck;
+use Symfony\Component\Console\Application;
+use Symfony\Component\HttpClient\NativeHttpClient;
+
+require __DIR__ . '/../vendor/autoload.php';
+
+try {
+    $config = Config::load((string) getenv('HOME') . '/.config/local-ai-harness/config.json');
+} catch (InvalidConfig $error) {
+    fwrite(STDERR, $error->getMessage() . PHP_EOL);
+    exit(1);
+}
+
+// No proxy and no redirect: requests must stay on this machine.
+$http = new NativeHttpClient(['no_proxy' => '*', 'max_redirects' => 0]);
+
+$application = new Application('local-ai-harness', '0.1.0-dev');
+$application->addCommand(new DoctorCommand([
+    new PodmanCheck(),
+    new BubblewrapCheck(),
+    new EngineCheck($http, $config->engineUrl),
+]));
+$application->run();
