@@ -9,6 +9,7 @@ use LocalAiHarness\Command\ChatCommand;
 use LocalAiHarness\Command\DoctorCommand;
 use LocalAiHarness\Command\EngineLauncher;
 use LocalAiHarness\Command\EvalCommand;
+use LocalAiHarness\Command\McpCommand;
 use LocalAiHarness\Command\RunCommand;
 use LocalAiHarness\Config\Config;
 use LocalAiHarness\Config\InvalidConfig;
@@ -21,6 +22,9 @@ use LocalAiHarness\Engine\LocalModel;
 use LocalAiHarness\Engine\PodmanEngine;
 use LocalAiHarness\Evaluation\Evaluation;
 use LocalAiHarness\Evaluation\Tasks;
+use LocalAiHarness\Mcp\McpFailed;
+use LocalAiHarness\Mcp\McpFile;
+use LocalAiHarness\Mcp\McpServers;
 use LocalAiHarness\Web\PageFetcher;
 use LocalAiHarness\Web\SearxngClient;
 use LocalAiHarness\Web\SearxngRunner;
@@ -35,7 +39,9 @@ $home = (string) getenv('HOME');
 
 try {
     $config = Config::load($home . '/.config/local-ai-harness/config.json');
-} catch (InvalidConfig $error) {
+    $mcpFile = new McpFile($home . '/.config/local-ai-harness/mcp.json');
+    $mcp = new McpServers($mcpFile->load());
+} catch (InvalidConfig|McpFailed $error) {
     fwrite(STDERR, $error->getMessage() . PHP_EOL);
     exit(1);
 }
@@ -43,7 +49,7 @@ try {
 // No proxy and no redirect: requests must stay on this machine.
 $http = new NativeHttpClient(['no_proxy' => '*', 'max_redirects' => 0]);
 
-$application = new Application('local-ai-harness', '0.1.0');
+$application = new Application('local-ai-harness', '0.2.0');
 $application->addCommand(new DoctorCommand([
     new PodmanCheck(),
     new BubblewrapCheck(),
@@ -72,7 +78,7 @@ if ($config->webSearch) {
     $search = new SearxngClient($http, $config->searchUrl);
 }
 
-$agents = new AgentFactory($engine, $home, new PageFetcher($web), $embedder, $search);
+$agents = new AgentFactory($engine, $home, new PageFetcher($web), $embedder, $search, $mcp);
 $launcher = new EngineLauncher(...$runners);
 $application->addCommand(new ChatCommand($agents, $launcher));
 $application->addCommand(new RunCommand($agents, $launcher));
@@ -80,5 +86,6 @@ $application->addCommand(new RunCommand($agents, $launcher));
 $noWeb = new MockHttpClient(static fn(): MockResponse => new MockResponse('{"results": []}'));
 $evaluation = new Evaluation($engine, new PageFetcher($noWeb), $embedder, new SearxngClient($noWeb, $config->searchUrl));
 $application->addCommand(new EvalCommand($evaluation, $evaluationLauncher, Tasks::all()));
+$application->addCommand(new McpCommand($mcpFile));
 $application->setDefaultCommand('chat');
 $application->run();

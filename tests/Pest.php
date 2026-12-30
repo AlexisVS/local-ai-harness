@@ -74,3 +74,17 @@ function padded(string $text): string
 {
     return $text . ' ' . str_repeat('-', 600);
 }
+
+/** A podman that starts the fake MCP server instead of a container. */
+function mcpPodman(string $mode = 'modern'): string
+{
+    $program = tempFolder() . '/podman';
+    $server = __DIR__ . '/fake-mcp-server.php';
+    file_put_contents(
+        $program,
+        "#!/bin/sh\necho \"\$*\" >> \"\$0.log\"\n[ \"\$1\" = run ] || exit 0\nexec php '{$server}' {$mode}\n",
+    );
+    chmod($program, 0o700);
+
+    return $program;
+}

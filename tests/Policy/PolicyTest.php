@@ -19,5 +19,7 @@ it('allows reading, asks before anything else, and denies every tool it does not
     ['search_context', Decision::Allow],
     ['web_fetch',      Decision::Ask],
     ['web_search',     Decision::Ask],
+    ['mcp__demo__sum', Decision::Ask],
+    ['mcp_demo',       Decision::Deny],
     ['anything',       Decision::Deny],
 ]);

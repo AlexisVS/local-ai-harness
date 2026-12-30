@@ -10,6 +10,7 @@ use LocalAiHarness\Context\ContextStore;
 use LocalAiHarness\Context\Embedder;
 use LocalAiHarness\Context\LongText;
 use LocalAiHarness\Engine\Engine;
+use LocalAiHarness\Mcp\McpServers;
 use LocalAiHarness\Policy\PathGuard;
 use LocalAiHarness\Policy\Policy;
 use LocalAiHarness\Sandbox\BubblewrapSandbox;
@@ -36,6 +37,7 @@ final readonly class AgentFactory
         private ?PageFetcher $pages = null,
         private ?Embedder $embedder = null,
         private ?SearxngClient $search = null,
+        private ?McpServers $mcp = null,
     ) {}
 
     /**
@@ -66,6 +68,7 @@ final readonly class AgentFactory
                 new RunShell(new BubblewrapSandbox($guard->project), $longText),
                 ...($this->search === null ? [] : [new WebSearch($this->search)]),
                 ...($this->pages === null ? [] : [new WebFetch($this->pages, $longText, $store)]),
+                ...($this->mcp?->tools($longText) ?? []),
                 ...($store === null ? [] : [new SearchContext($store)]),
             ]),
             new Policy(),

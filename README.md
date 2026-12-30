@@ -61,23 +61,34 @@ the question, even in another language: see [`docs/08-context.md`](docs/08-conte
 
 The rules live in the code, not in the prompt: they must hold whatever the model answers.
 
+## Add tools
+
+[MCP](https://modelcontextprotocol.io) servers give new tools to the model, in one command:
+
+```bash
+./harness mcp add time -- uvx mcp-server-time
+```
+
+Each server runs in its own container, without your files, and you approve every call: see
+[`docs/10-mcp.md`](docs/10-mcp.md).
+
 ## What the model can do
 
 Measured with `harness eval`: ten small tasks, each asked in five different ways, on a laptop without a graphics card.
 
 | Task | Passed | Average time |
 |---|---|---|
-| Answer without a tool | 3/5 | 3 s |
+| Answer without a tool | 4/5 | 4 s |
 | List the files | 5/5 | 6 s |
-| Find a fact in a file | 5/5 | 8 s |
-| Find a bug | 5/5 | 9 s |
-| Create a file | 5/5 | 4 s |
-| Fix a function | 5/5 | 14 s |
-| Add a line | 5/5 | 7 s |
-| Delete a file | 5/5 | 4 s |
-| Run a function | 4/5 | 9 s |
-| Count with a command | 5/5 | 4 s |
-| **Total** | **47/50** | 7 s |
+| Find a fact in a file | 5/5 | 11 s |
+| Find a bug | 5/5 | 11 s |
+| Create a file | 5/5 | 5 s |
+| Fix a function | 4/5 | 15 s |
+| Add a line | 5/5 | 8 s |
+| Delete a file | 5/5 | 5 s |
+| Run a function | 3/5 | 10 s |
+| Count with a command | 5/5 | 6 s |
+| **Total** | **46/50** | 8 s |
 
 The files are tiny: this says nothing about real projects. Reading the web and searching long texts are not in these tasks
 yet. The failures are explained in
@@ -123,7 +134,6 @@ ln -s "$PWD/dist/harness" ~/.local/bin/harness   # type "harness" anywhere
 
 - Security evaluation with an "abliterated" model, one that no longer refuses requests, to check that the protection
   comes from the harness and not from the model
-- Trying MCP, with small open servers
 - Live web page, with FrankenPHP, then Mercure if needed
 
 Not planned: multiple agents, memory between sessions.

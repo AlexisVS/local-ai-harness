@@ -52,7 +52,7 @@ final class TerminalUi
     }
 
     /** Returns what the user typed, or null at the end of the input. */
-    public function ask(InputInterface $input): ?string
+    public function ask(InputInterface $input, string $question = ''): ?string
     {
         if (!$input->isInteractive()) {
             return null;
@@ -60,7 +60,11 @@ final class TerminalUi
 
         try {
             // No default value: with one, the end of the input would look like an empty line, forever.
-            $answer = new QuestionHelper()->ask($input, $this->output, new Question("\n<question>></question> "));
+            $answer = new QuestionHelper()->ask(
+                $input,
+                $this->output,
+                new Question("\n<question>{$question}></question> "),
+            );
         } catch (ExceptionInterface) {
             return null;
         }
