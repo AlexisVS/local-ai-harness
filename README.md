@@ -93,3 +93,7 @@ MCP, multiple agents, web access, memory between sessions.
 - The model is very small and will make mistakes. It suits short tasks, not real software development.
 - The sandbox is meant to reduce accidents. It is not a guarantee against a determined attacker.
 - You are talking to an AI: check what it proposes before you approve it.
+
+## License
+
+[MIT](LICENSE)
