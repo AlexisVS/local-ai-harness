@@ -1,7 +1,7 @@
 # local-ai-harness
 
 A small harness around a local AI model, written in PHP. The model can work on your files, run commands, search the web,
-and use the tools you add. It runs on your computer, without a graphics card.
+and use the tools you add. Everything is in one file: the model runs on your computer, without a graphics card.
 
 **The model proposes, the harness decides.**
 
@@ -12,16 +12,17 @@ files are still there.*
 
 ## Try it
 
-You need Linux x86_64, Podman and bubblewrap, but not PHP. Download `harness` from the
+You need Linux x86_64, 3.5 GB of free disk, and nothing else to install. Download `harness` (1.5 GB) from the
 [latest release](https://github.com/AlexisVS/local-ai-harness/releases/latest), then:
 
 ```bash
 chmod +x harness
-./harness doctor   # checks Podman and bubblewrap (the engine is started later)
+./harness doctor   # checks that it can work on this machine
 ./harness          # starts a conversation about the current folder
 ```
 
-The first time, it asks before downloading about 2.4 GB. The engine starts by itself, and stops when you leave.
+The first start unpacks the programs and the models in your home folder. The engine starts by itself, and stops when you
+leave. Only the web tools and the installation of MCP servers use the Internet.
 
 ## What to ask
 
@@ -65,7 +66,7 @@ One command adds the tools of an [MCP](https://modelcontextprotocol.io) server:
 ./harness mcp remove time
 ```
 
-It installs the server in its own container, without access to your files, and lets you choose the tools. Only local
+It installs the server in its own sandbox, without access to your files, and lets you choose the tools. Only local
 servers are supported: see [`docs/10-mcp.md`](docs/10-mcp.md).
 
 ## How it works
@@ -76,14 +77,17 @@ servers are supported: see [`docs/10-mcp.md`](docs/10-mcp.md).
 4. It runs the action, gives the result to the model, and starts again until there is an answer.
 
 ```text
-You -> Harness (one PHP file, on your computer)
+You -> Harness (PHP, run by FrankenPHP)
          |
-         +-> Chat model        llama-server, in a container
-         +-> Search model      llama-server, in a container: finds the useful passages of long texts
-         +-> Web search        SearXNG, in a container
-         +-> MCP servers       one container each, only if you add some
-         +-> Commands          bubblewrap: throwaway copy of the project, no network
+         +-> Chat model        llama-server, without network
+         +-> Search model      llama-server, without network: finds the useful passages of long texts
+         +-> Web search        SearXNG: Internet, but not your local network
+         +-> MCP servers       only if you add some
+         +-> Commands          throwaway copy of the project, without network
 ```
+
+Each program runs in its own [bubblewrap](https://github.com/containers/bubblewrap) sandbox, and all of them are in the file:
+see [`docs/11-single-file.md`](docs/11-single-file.md).
 
 A long text does not fit in the memory of a small model. The harness keeps it aside, and gives the model only the passages
 that match the question: see [`docs/08-context.md`](docs/08-context.md).
@@ -96,13 +100,13 @@ Measured with `harness eval`: ten small tasks, each asked in five ways, on a lap
 
 | Task | Passed | Average time |
 |---|---|---|
-| Answer without a tool | 4/5 | 4 s |
+| Answer without a tool | 4/5 | 5 s |
 | List the files | 5/5 | 6 s |
-| Find a fact in a file | 5/5 | 11 s |
+| Find a fact in a file | 5/5 | 8 s |
 | Find a bug | 5/5 | 11 s |
 | Create a file | 5/5 | 5 s |
 | Fix a function | 4/5 | 15 s |
-| Add a line | 5/5 | 8 s |
+| Add a line | 5/5 | 9 s |
 | Delete a file | 5/5 | 5 s |
 | Run a function | 3/5 | 10 s |
 | Count with a command | 5/5 | 6 s |
@@ -117,7 +121,8 @@ added after this run. [`docs/07-evaluation.md`](docs/07-evaluation.md) explains 
 - The sandbox reduces accidents. It is not a guarantee against a determined attacker.
 - A search, a web address or the arguments of a tool can carry data away: read them before you approve.
 - You are talking to an AI: check what it says.
-- Tried on one Fedora-based computer only.
+- Tried on one Fedora-based computer, and in Debian and Alpine containers on it. Some systems, such as recent versions of
+  Ubuntu, may block the sandbox: `harness doctor` tells you.
 
 ## Stack
 
@@ -126,8 +131,9 @@ added after this run. [`docs/07-evaluation.md`](docs/07-evaluation.md) explains 
 | Chat model | Qwen3.5-2B, 4-bit GGUF (Apache 2.0) |
 | Search model | Granite Embedding 107M Multilingual (Apache 2.0) |
 | Engine | `llama-server` (llama.cpp), on the processor |
-| Web search | SearXNG (AGPL-3.0, downloaded separately) |
-| Language | PHP 8.6 |
+| Web search | SearXNG (AGPL-3.0) |
+| Language | PHP 8.6, run by [FrankenPHP](https://frankenphp.dev) |
+| Isolation | bubblewrap, and pasta for the programs that use the Internet |
 | Libraries | Symfony `console`, `http-client`, `http-foundation` and `process`, `sebastian/diff`, `composer/ca-bundle` |
 | Quality | Pest, Mago |
 
@@ -135,19 +141,19 @@ No agent library and no MCP library: the loop and the MCP client are written by 
 
 ## Development
 
-Requires PHP 8.6, Composer, Podman and bubblewrap.
+You need Podman, only to prepare the programs. PHP and Composer come with them: `tools/php` is FrankenPHP.
 
 ```bash
-composer install
-bin/harness chat --project playground
+tools/build-runtime.sh                       # once: programs and models, about 2 GB
+tools/php .build/composer.phar install
+tools/php bin/harness chat --project playground
 
-vendor/bin/pest           # tests
-vendor/bin/mago lint      # code quality
-vendor/bin/mago analyze   # types
-bin/harness eval          # what the real model can do
+tools/php vendor/bin/pest                    # tests
+tools/php vendor/bin/mago lint               # code quality
+tools/php vendor/bin/mago analyze            # types
+tools/php bin/harness eval                   # what the real model can do
 
-tools/build-php.sh        # once: compile the embedded PHP, in a container
-tools/build.sh            # build dist/harness
+tools/build.sh                               # build dist/harness
 ```
 
 Settings are optional: see [`docs/02-foundation.md`](docs/02-foundation.md).
@@ -156,8 +162,9 @@ Settings are optional: see [`docs/02-foundation.md`](docs/02-foundation.md).
 
 - A security evaluation with an "abliterated" model, which no longer refuses requests, to check that the protection comes
   from the harness
-- A live web page, with FrankenPHP
+- A live web page: FrankenPHP, already inside, is also a web server
 
 ## License
 
-[MIT](LICENSE). The single file also contains PHP and libraries, whose licenses come with each release.
+[MIT](LICENSE) for this code. The single file also contains [other software](tools/licenses/README.md) under its own
+licenses, including the AGPL for SearXNG and the GPL for pasta. Each release comes with their texts.

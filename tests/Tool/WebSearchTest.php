@@ -10,7 +10,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 function webSearch(string $answer): WebSearch
 {
-    return new WebSearch(new SearxngClient(new MockHttpClient(new MockResponse($answer)), 'http://127.0.0.1:9933'));
+    return new WebSearch(new SearxngClient(new MockHttpClient(new MockResponse($answer))));
 }
 
 it('lists titles, addresses and extracts', function (): void {

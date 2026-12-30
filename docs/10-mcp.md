@@ -23,7 +23,6 @@ It is 23:41:20 in Tokyo.
 | Option (before `--`) | Use |
 |---|---|
 | `--tools a,b` | Choose the tools without the question, or `all` |
-| `--image name` | Any container image, instead of `npx` or `uvx` |
 | `--network` | Let the server use the Internet once installed |
 | `--env NAME` | Pass a variable such as a token. Only its name is saved, never its value |
 
@@ -31,7 +30,7 @@ It is 23:41:20 in Tokyo.
 
 ## A server is a program written by someone else
 
-- **It runs in its own container**: no file of yours, no special right, limited memory.
+- **It runs in its own sandbox**: no file of yours and no special right. Its memory is not limited.
 - **It has the Internet only during the installation**, unless you add `--network`. The installed version is then reused: it
   does not change by itself.
 - **You approve every call**, and see all the arguments.
@@ -45,13 +44,17 @@ is not a guarantee.
 ## How it works
 
 The client is written by hand, in [`src/Mcp/`](../src/Mcp): one JSON message per line, on the standard input and output of
-the container. It speaks the version of July 2026, which has no session to open, and falls back to the older one. A server
+the server. It speaks the version of July 2026, which has no session to open, and falls back to the older one. A server
 starts the first time one of its tools is called, and stops with the harness.
 
 A small model often writes `"45"` where a number is expected. The schema of the tool says so, and the harness repairs it.
 
+The first server of each kind also downloads what runs it: Node.js for `npx`, uv for `uvx`. Both are pinned to a version
+and checked against a SHA-256 digest.
+
 ## Not supported
 
+- Other kinds of servers: only `npx` and `uvx`.
 - Remote servers (an `https://` address), and those that need you to log in.
 - Servers that need your files: nothing is shared with them yet.
 - The rest of MCP: resources, prompts, and questions from the server.

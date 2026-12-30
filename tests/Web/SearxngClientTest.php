@@ -12,7 +12,7 @@ function searchWeb(array $answer, int $status = 200): array
 {
     $http = new MockHttpClient(new MockResponse((string) json_encode($answer), ['http_code' => $status]));
 
-    return new SearxngClient($http, 'http://127.0.0.1:9933')->search('php & co');
+    return new SearxngClient($http)->search('php & co');
 }
 
 it('gives the first results that can be read', function (): void {
@@ -35,7 +35,7 @@ it('sends the words as they are', function (): void {
 
         return new MockResponse('{"results": []}');
     });
-    new SearxngClient($http, 'http://127.0.0.1:9933')->search('a & b=c#d');
+    new SearxngClient($http)->search('a & b=c#d');
     parse_str((string) parse_url($asked, PHP_URL_QUERY), $query);
 
     expect($query)->toMatchArray(['q' => 'a & b=c#d', 'format' => 'json']);

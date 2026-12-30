@@ -48,7 +48,7 @@ them. But every action still goes through the same rules, and you still have to 
 ## The search model
 
 [Granite Embedding 107M Multilingual](https://huggingface.co/ibm-granite/granite-embedding-107m-multilingual), by IBM, under
-the Apache 2.0 license: 120 MB, in its own container, next to the engine.
+the Apache 2.0 license: 120 MB, with its own engine.
 
 Compared on 2026-12-30, on two pages in English (103 passages) and 22 questions, most of them in French. The time is for
 both pages, on a laptop processor:

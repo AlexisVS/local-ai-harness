@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use LocalAiHarness\Runtime\Runtime;
 use LocalAiHarness\Sandbox\BubblewrapSandbox;
 use LocalAiHarness\Sandbox\SandboxFailed;
 
@@ -123,14 +124,23 @@ it('works with unusual folder names', function (string $name): void {
     expect(new BubblewrapSandbox($project)->run('cat a.txt')->output)->toBe('content');
 })->with(['with space', 'a:b,c', 'quote\'s', 'back\\slash', 'été']);
 
-it('fails when there is no sandbox, instead of running the command', function (string $program): void {
+it('fails when there is no sandbox, instead of running the command', function (Runtime $runtime): void {
     $project = tempProject();
 
-    expect(fn() => new BubblewrapSandbox($project, $program)->run('touch ran'))
+    expect(fn() => new BubblewrapSandbox($project, $runtime)->run('touch ran'))
         ->toThrow(SandboxFailed::class)
         ->and(file_exists("{$project}/ran"))
         ->toBeFalse();
-})->with(['/does/not/exist', 'false']);
+})->with([
+    'missing' => fn() => new Runtime('/does/not/exist'),
+    'broken' => fn() => fakeRuntime('exit 1'),
+]);
+
+it('has PHP, even where it is not installed', function (): void {
+    $result = new BubblewrapSandbox(tempProject())->run('command -v php; php -r "echo 45 + 55;"');
+
+    expect($result->output)->toBe("/opt/harness/php\n100");
+});
 
 it('reports the changes, apart from the output', function (string $command, array $changes): void {
     $result = new BubblewrapSandbox(tempProject())->run($command);

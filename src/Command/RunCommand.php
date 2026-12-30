@@ -47,7 +47,7 @@ final class RunCommand extends Command
                 static fn(Action $action): bool => $ui->approve($input, $action),
                 $ui->show(...),
             );
-            $this->launcher->start($input, $ui);
+            $this->launcher->start($ui);
             $answer = $agent->run((string) $input->getArgument('request'), $json);
         } catch (EngineFailed|\InvalidArgumentException $error) {
             $ui->error($error->getMessage());

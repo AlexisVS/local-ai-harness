@@ -16,7 +16,6 @@ final readonly class SearxngClient
 
     public function __construct(
         private HttpClientInterface $http,
-        private string $url,
     ) {}
 
     /**
@@ -27,14 +26,14 @@ final readonly class SearxngClient
     public function search(string $words): array
     {
         try {
-            $response = $this->http->request('GET', "{$this->url}/search", [
+            $response = $this->http->request('GET', 'http://search/search', [
                 'query' => ['q' => $words, 'format' => 'json'],
                 'timeout' => 20,
             ]);
             $status = $response->getStatusCode();
             $answer = json_decode($response->getContent(throw: false), associative: true);
         } catch (TransportExceptionInterface) {
-            throw new ToolFailed("The web search is not running at {$this->url}, or stopped answering.");
+            throw new ToolFailed('The web search is not running, or stopped answering.');
         }
         if ($status !== 200 || !is_array($answer) || !is_array($answer['results'] ?? null)) {
             throw new ToolFailed("The web search does not work (HTTP {$status}).");

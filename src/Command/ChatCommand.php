@@ -43,7 +43,7 @@ final class ChatCommand extends Command
                 static fn(Action $action): bool => $ui->approve($input, $action),
                 $ui->show(...),
             );
-            $this->launcher->start($input, $ui);
+            $this->launcher->start($ui);
         } catch (EngineFailed|\InvalidArgumentException $error) {
             $ui->error($error->getMessage());
             $this->launcher->stop();

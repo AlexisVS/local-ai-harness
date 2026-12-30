@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use LocalAiHarness\Mcp\McpContainer;
+use LocalAiHarness\Runtime\Runtime;
 use LocalAiHarness\Tool\Tool;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -55,36 +57,39 @@ function fakeWeb(array $responses, string $address = '93.184.215.14'): HttpClien
     return new MockHttpClient($responses)->withOptions(['resolve' => ['example.com' => $address]]);
 }
 
-/**
- * A script that replaces podman: it writes its arguments and the key it receives in a file.
- *
- * @return array{string, string} the program and the file
- */
-function fakePodman(string $body = ''): array
-{
-    $folder = tempFolder();
-    $log = "{$folder}/log";
-    file_put_contents("{$folder}/podman", "#!/bin/sh\necho \"\$* key=\$LLAMA_API_KEY\" >> '{$log}'\n{$body}\n");
-    chmod("{$folder}/podman", 0o700);
-
-    return ["{$folder}/podman", $log];
-}
-
 function padded(string $text): string
 {
     return $text . ' ' . str_repeat('-', 600);
 }
 
-/** A podman that starts the fake MCP server instead of a container. */
-function mcpPodman(string $mode = 'modern'): string
+/** Programs of the harness where the sandbox only records its arguments, then runs this script. */
+function fakeRuntime(string $body): Runtime
 {
-    $program = tempFolder() . '/podman';
-    $server = __DIR__ . '/fake-mcp-server.php';
+    $folder = tempFolder();
+    foreach (['bin', 'engine', 'search', 'models'] as $name) {
+        mkdir("{$folder}/{$name}");
+    }
+    file_put_contents("{$folder}/bin/bwrap", "#!/bin/sh\necho \"\$*\" >> '{$folder}/log'\n{$body}\n");
+    // Logs its options too, then runs what comes after them.
     file_put_contents(
-        $program,
-        "#!/bin/sh\necho \"\$*\" >> \"\$0.log\"\n[ \"\$1\" = run ] || exit 0\nexec php '{$server}' {$mode}\n",
+        "{$folder}/bin/die-with-parent",
+        "#!/bin/sh\necho \"\$*\" >> '{$folder}/log'\nwhile [ \"\$1\" != -- ]; do shift; done; shift 2; exec \"\$@\"\n",
     );
-    chmod($program, 0o700);
+    chmod("{$folder}/bin/bwrap", 0o700);
+    chmod("{$folder}/bin/die-with-parent", 0o700);
 
-    return $program;
+    return new Runtime($folder);
+}
+
+/** Starts the fake MCP server instead of a real one, whose program is already there. */
+function mcpContainer(string $mode = 'modern', ?string $data = null): McpContainer
+{
+    $data ??= tempFolder();
+    foreach (['node-26.10.0', 'uv-0.14.0'] as $tool) {
+        is_dir("{$data}/tools/{$tool}") || mkdir("{$data}/tools/{$tool}", recursive: true);
+    }
+    $php = PHP_BINARY === '' ? 'php' : PHP_BINARY;
+    $php = is_file(dirname(__DIR__) . '/.build/runtime/bin/php') ? dirname(__DIR__) . '/.build/runtime/bin/php' : $php;
+
+    return new McpContainer($data, fakeRuntime("exec '{$php}' '" . __DIR__ . "/fake-mcp-server.php' {$mode}"));
 }

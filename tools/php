@@ -1,0 +1,3 @@
+#!/bin/sh
+# The PHP of the harness (FrankenPHP), for the tools of this project.
+exec "$(dirname "$0")/../.build/runtime/bin/php" "$@"

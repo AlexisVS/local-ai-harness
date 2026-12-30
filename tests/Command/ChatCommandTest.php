@@ -86,16 +86,6 @@ it('leaves an engine that was already running alone', function (): void {
     expect($runner->done)->toBe([]);
 });
 
-it('asks before a big download', function (string $answer, array $expected): void {
-    $runner = new FakeEngineRunner(ready: false, downloaded: false);
-    chat(new FakeEngine(), [$answer, 'exit'], $runner);
-
-    expect($runner->done)->toBe($expected);
-})->with([
-    'no' => ['n', []],
-    'yes' => ['y', ['start', 'stop']],
-]);
-
 it('refuses to work on a whole home folder', function (string $project): void {
     $factory = new AgentFactory(new FakeEngine(), '/usr/share');
     $runner = new FakeEngineRunner(ready: false);
@@ -148,7 +138,7 @@ it('offers the web only when it is available, and the search only when there is 
     expect($ask(new AgentFactory($engine, '/home/someone', $pages)))
         ->toContain('web_fetch')
         ->not->toContain('search_context');
-    $search = new SearxngClient(fakeWeb([]), 'http://127.0.0.1:9933');
+    $search = new SearxngClient(fakeWeb([]));
     expect($ask(new AgentFactory($engine, '/home/someone', $pages)))->not->toContain('web_search');
     expect($ask(new AgentFactory($engine, '/home/someone', $pages, search: $search)))->toContain('web_search');
     expect($ask(new AgentFactory($engine, '/home/someone', $pages, new FakeEmbedder())))

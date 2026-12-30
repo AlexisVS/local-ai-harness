@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use LocalAiHarness\Runtime\Runtime;
 use LocalAiHarness\Sandbox\BubblewrapSandbox;
 use LocalAiHarness\Tool\RunShell;
 use LocalAiHarness\Tool\ToolFailed;
@@ -28,7 +29,7 @@ it('refuses a command that cannot be run', function (string $command): void {
 })->with(['empty' => ' ', 'null byte' => "ls\0 -a"])->throws(ToolFailed::class);
 
 it('refuses when the sandbox is missing', function (): void {
-    runTool(new RunShell(new BubblewrapSandbox(tempProject(), '/does/not/exist')), ['command' => 'ls']);
+    runTool(new RunShell(new BubblewrapSandbox(tempProject(), new Runtime('/does/not/exist'))), ['command' => 'ls']);
 })->throws(ToolFailed::class, 'sandbox');
 
 it('tells which changes were not kept', function (): void {

@@ -16,8 +16,6 @@ final readonly class EmbeddingClient implements Embedder
 
     public function __construct(
         private HttpClientInterface $http,
-        private string $url,
-        private string $key,
     ) {}
 
     #[\Override]
@@ -39,15 +37,14 @@ final readonly class EmbeddingClient implements Embedder
     private function embedGroup(array $texts): array
     {
         try {
-            $response = $this->http->request('POST', "{$this->url}/v1/embeddings", [
+            $response = $this->http->request('POST', 'http://engine/v1/embeddings', [
                 'json' => ['input' => $texts],
-                'auth_bearer' => $this->key,
                 'timeout' => 60,
             ]);
             $status = $response->getStatusCode();
             $data = json_decode($response->getContent(throw: false), associative: true);
         } catch (TransportExceptionInterface) {
-            throw new EngineFailed("The embedding engine is not running at {$this->url}, or stopped answering.");
+            throw new EngineFailed('The embedding engine is not running, or stopped answering.');
         }
 
         // Some texts, such as JSON, have many more tokens than others of the same length.

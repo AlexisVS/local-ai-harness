@@ -60,4 +60,4 @@ With `web_fetch` and `search_context` added to the tools, the same 50 trials gav
 failures of "Fix a function" and one of "Run a function" are gone. "Answer without a tool" still fails twice, for the same
 reason. Three more trials out of 50 is too small a difference to call it progress: it only shows that the two new tools did
 no harm. With `web_search` and new instructions ([step 9](09-web-search.md)), it gave **46/50**, 8 seconds on average: the
-same, given how few trials there are. The evaluation has no access to the web, because it approves every action.
+same, given how few trials there are. Version 0.3.0, without Podman, gave **46/50** and 8 seconds again. The evaluation has no access to the web, because it approves every action.

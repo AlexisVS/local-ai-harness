@@ -14,17 +14,19 @@ use LocalAiHarness\Command\RunCommand;
 use LocalAiHarness\Config\Config;
 use LocalAiHarness\Config\InvalidConfig;
 use LocalAiHarness\Context\EmbeddingClient;
-use LocalAiHarness\Doctor\BubblewrapCheck;
 use LocalAiHarness\Doctor\EngineCheck;
-use LocalAiHarness\Doctor\PodmanCheck;
+use LocalAiHarness\Doctor\SandboxCheck;
 use LocalAiHarness\Engine\EngineClient;
+use LocalAiHarness\Engine\LlamaServer;
 use LocalAiHarness\Engine\LocalModel;
-use LocalAiHarness\Engine\PodmanEngine;
 use LocalAiHarness\Evaluation\Evaluation;
 use LocalAiHarness\Evaluation\Tasks;
+use LocalAiHarness\Mcp\McpContainer;
 use LocalAiHarness\Mcp\McpFailed;
 use LocalAiHarness\Mcp\McpFile;
 use LocalAiHarness\Mcp\McpServers;
+use LocalAiHarness\Runtime\Container;
+use LocalAiHarness\Runtime\Service;
 use LocalAiHarness\Web\PageFetcher;
 use LocalAiHarness\Web\SearxngClient;
 use LocalAiHarness\Web\SearxngRunner;
@@ -40,28 +42,34 @@ $home = (string) getenv('HOME');
 try {
     $config = Config::load($home . '/.config/local-ai-harness/config.json');
     $mcpFile = new McpFile($home . '/.config/local-ai-harness/mcp.json');
-    $mcp = new McpServers($mcpFile->load());
+    $mcpContainer = new McpContainer($home . '/.local/share/local-ai-harness');
+    $mcp = new McpServers($mcpFile->load(), $mcpContainer);
 } catch (InvalidConfig|McpFailed $error) {
     fwrite(STDERR, $error->getMessage() . PHP_EOL);
     exit(1);
 }
 
-// No proxy and no redirect: requests must stay on this machine.
-$http = new NativeHttpClient(['no_proxy' => '*', 'max_redirects' => 0]);
+$application = new Application('local-ai-harness', '0.3.0');
+$application->addCommand(new DoctorCommand([new SandboxCheck(), new EngineCheck()]));
 
-$application = new Application('local-ai-harness', '0.2.0');
-$application->addCommand(new DoctorCommand([
-    new PodmanCheck(),
-    new BubblewrapCheck(),
-    new EngineCheck($http, $config->engineUrl),
-]));
-
-$engine = new EngineClient($http, $config->engineUrl, $config->engineKey);
-$runners = [new PodmanEngine($http, $config->engineUrl, $config->engineKey, LocalModel::chat())];
+$container = new Container();
+$chat = new Service($container, 'chat');
+$engine = new EngineClient($chat->client());
+$runners = [new LlamaServer($chat->client(), $chat, LocalModel::chat())];
 $embedder = null;
 if ($config->contextMode) {
-    $runners[] = new PodmanEngine($http, $config->embeddingUrl, $config->engineKey, LocalModel::embedding());
-    $embedder = new EmbeddingClient($http, $config->embeddingUrl, $config->engineKey);
+    $embedding = new Service($container, 'embedding');
+    $runners[] = new LlamaServer($embedding->client(), $embedding, LocalModel::embedding());
+    $embedder = new EmbeddingClient($embedding->client());
+}
+
+// The evaluation does not search the web: see below.
+$evaluationLauncher = new EngineLauncher(...$runners);
+$search = null;
+if ($config->webSearch && Container::canUseInternet()) {
+    $searxng = new Service($container, 'search');
+    $runners[] = new SearxngRunner($searxng->client(), $searxng);
+    $search = new SearxngClient($searxng->client());
 }
 
 // Web pages have their own client, which refuses local addresses.
@@ -70,13 +78,6 @@ $web = new NativeHttpClient([
     'no_proxy' => '*',
     is_dir($certificates) ? 'capath' : 'cafile' => $certificates,
 ]);
-// The evaluation does not search the web: see below.
-$evaluationLauncher = new EngineLauncher(...$runners);
-$search = null;
-if ($config->webSearch) {
-    $runners[] = new SearxngRunner($http, $config->searchUrl);
-    $search = new SearxngClient($http, $config->searchUrl);
-}
 
 $agents = new AgentFactory($engine, $home, new PageFetcher($web), $embedder, $search, $mcp);
 $launcher = new EngineLauncher(...$runners);
@@ -84,8 +85,8 @@ $application->addCommand(new ChatCommand($agents, $launcher));
 $application->addCommand(new RunCommand($agents, $launcher));
 // Every action is approved during the evaluation, so it gets a web without any page or result.
 $noWeb = new MockHttpClient(static fn(): MockResponse => new MockResponse('{"results": []}'));
-$evaluation = new Evaluation($engine, new PageFetcher($noWeb), $embedder, new SearxngClient($noWeb, $config->searchUrl));
+$evaluation = new Evaluation($engine, new PageFetcher($noWeb), $embedder, new SearxngClient($noWeb));
 $application->addCommand(new EvalCommand($evaluation, $evaluationLauncher, Tasks::all()));
-$application->addCommand(new McpCommand($mcpFile));
+$application->addCommand(new McpCommand($mcpFile, $mcpContainer));
 $application->setDefaultCommand('chat');
 $application->run();

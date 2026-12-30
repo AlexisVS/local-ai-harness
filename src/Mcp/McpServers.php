@@ -15,7 +15,7 @@ final class McpServers
     /** @param list<McpServer> $servers */
     public function __construct(
         private readonly array $servers,
-        private readonly McpContainer $container = new McpContainer(),
+        private readonly McpContainer $container,
     ) {}
 
     /** @return list<McpTool> */
@@ -38,7 +38,7 @@ final class McpServers
      */
     public function call(McpServer $server, string $tool, array $arguments): string
     {
-        $this->connections[$server->name] ??= new McpConnection($this->container->command($server), $server->legacy);
+        $this->connections[$server->name] ??= $this->container->connect($server);
 
         try {
             return $this->connections[$server->name]->call($tool, $arguments);

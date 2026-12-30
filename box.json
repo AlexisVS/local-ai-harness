@@ -1,6 +1,0 @@
-{
-    "main": "bin/harness",
-    "output": ".build/harness.phar",
-    "check-requirements": false,
-    "compression": "GZ"
-}

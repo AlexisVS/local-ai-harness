@@ -52,7 +52,7 @@ final class EvalCommand extends Command
         }
 
         try {
-            $this->launcher->start($input, $ui);
+            $this->launcher->start($ui);
             $output->writeln(['| Task | Passed | Average time |', '|---|---|---|'], OutputInterface::OUTPUT_RAW);
             $all = [];
             foreach ($tasks as $task) {

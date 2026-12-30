@@ -12,7 +12,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 function engine(MockResponse|Closure $response): EngineClient
 {
-    return new EngineClient(new MockHttpClient($response), 'http://127.0.0.1:9931', 'the-key');
+    return new EngineClient(new MockHttpClient($response));
 }
 
 /** @param array<string, mixed> $message */
@@ -47,9 +47,8 @@ it('sends the key, the tools and the answer format', function (): void {
     $body = json_decode((string) $response->getRequestOptions()['body'], associative: true);
 
     expect($response->getRequestUrl())
-        ->toBe('http://127.0.0.1:9931/v1/chat/completions')
+        ->toBe('http://engine/v1/chat/completions')
         ->and($response->getRequestOptions()['headers'])
-        ->toContain('Authorization: Bearer the-key')
         ->and($body['tools'])
         ->toBe([['type' => 'function']])
         ->and($body['response_format']['json_schema']['schema'])
@@ -60,7 +59,6 @@ it('explains what went wrong', function (MockResponse|Closure $response, string 
     expect(fn() => engine($response)->chat([]))->toThrow(EngineFailed::class, $reason);
 })->with([
     'stopped' => [fn() => static fn() => throw new TransportException('refused'), 'not running'],
-    'wrong key' => [fn() => new MockResponse('{}', ['http_code' => 401]), 'key'],
     'loading' => [fn() => new MockResponse('{}', ['http_code' => 503]), 'loading'],
     'too long' => [
         fn() => new MockResponse('{"error":{"type":"exceed_context_size_error","message":"too big"}}', [

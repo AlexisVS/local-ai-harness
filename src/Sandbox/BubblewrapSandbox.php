@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LocalAiHarness\Sandbox;
 
 use LocalAiHarness\Policy\ProtectedFiles;
+use LocalAiHarness\Runtime\Runtime;
 use Symfony\Component\Process\Exception\ExceptionInterface;
 use Symfony\Component\Process\Exception\ProcessTimedOutException;
 use Symfony\Component\Process\Process;
@@ -48,7 +49,7 @@ final readonly class BubblewrapSandbox
 
     public function __construct(
         private string $project,
-        private string $program = 'bwrap',
+        private Runtime $runtime = new Runtime(),
         public int $timeout = 30,
     ) {}
 
@@ -107,7 +108,7 @@ final readonly class BubblewrapSandbox
     private function arguments(): array
     {
         $arguments = [
-            $this->program,
+            $this->runtime->sandbox(),
             // New namespaces for everything: files, processes, users, and a network with nothing in it.
             '--unshare-user',
             '--unshare-all',
@@ -116,11 +117,13 @@ final readonly class BubblewrapSandbox
             '--new-session',
             // The environment often holds passwords and tokens.
             '--clearenv',
-            ...['--setenv', 'PATH', self::HOMEBREW . '/bin:/usr/local/bin:/usr/bin:/bin'],
+            ...['--setenv', 'PATH', '/opt/harness:' . self::HOMEBREW . '/bin:/usr/local/bin:/usr/bin:/bin'],
             ...['--setenv', 'HOME', '/tmp'],
             ...['--setenv', 'LANG', 'C.UTF-8'],
             // System programs, read-only.
             ...['--ro-bind', '/usr', '/usr'],
+            // So that PHP commands work even where PHP is not installed.
+            ...['--ro-bind-try', "{$this->runtime->folder}/bin", '/opt/harness'],
             ...['--ro-bind-try', '/etc/alternatives', '/etc/alternatives'],
             ...['--ro-bind-try', '/etc/ld.so.cache', '/etc/ld.so.cache'],
         ];

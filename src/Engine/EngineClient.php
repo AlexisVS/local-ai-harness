@@ -15,8 +15,6 @@ final readonly class EngineClient implements Engine
 
     public function __construct(
         private HttpClientInterface $http,
-        private string $url,
-        private string $key,
     ) {}
 
     #[\Override]
@@ -34,15 +32,14 @@ final readonly class EngineClient implements Engine
         }
 
         try {
-            $response = $this->http->request('POST', "{$this->url}/v1/chat/completions", [
+            $response = $this->http->request('POST', 'http://engine/v1/chat/completions', [
                 'json' => $body,
-                'auth_bearer' => $this->key === '' ? null : $this->key,
                 'timeout' => self::TIMEOUT,
             ]);
             $status = $response->getStatusCode();
             $data = json_decode($response->getContent(throw: false), associative: true);
         } catch (TransportExceptionInterface) {
-            throw new EngineFailed("The engine is not running at {$this->url}, or stopped answering.");
+            throw new EngineFailed('The engine is not running, or stopped answering.');
         }
 
         if ($status !== 200) {
@@ -58,7 +55,6 @@ final readonly class EngineClient implements Engine
         $message = is_string($error['message'] ?? null) ? $error['message'] : 'no details';
 
         return match (true) {
-            $status === 401 => new EngineFailed('The engine refused the key.'),
             $status === 503 => new EngineFailed('The engine is still loading the model, try again in a moment.'),
             ($error['type'] ?? null) === 'exceed_context_size_error' => new ContextFull(
                 'The conversation is too long for the model.',

@@ -3,15 +3,13 @@
 declare(strict_types=1);
 
 use LocalAiHarness\Command\McpCommand;
-use LocalAiHarness\Mcp\McpContainer;
 use LocalAiHarness\Mcp\McpFile;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /** @param list<string> $lines what the user types */
-function mcp(string $file, array $arguments, array $lines = [], string $podman = ''): CommandTester
+function mcp(string $file, array $arguments, array $lines = [], ?string $data = null): CommandTester
 {
-    $podman = $podman === '' ? mcpPodman() : $podman;
-    $tester = new CommandTester(new McpCommand(new McpFile($file), new McpContainer($podman)));
+    $tester = new CommandTester(new McpCommand(new McpFile($file), mcpContainer(data: $data)));
     $tester->setInputs($lines);
     $tester->execute($arguments);
 
@@ -70,9 +68,10 @@ it('lists and removes', function () use ($add): void {
         ->toContain('npx -y demo')
         ->toContain('get.sum');
 
-    $podman = mcpPodman();
-    mcp($file, ['action' => 'remove', 'name' => 'demo'], podman: $podman);
+    $data = tempFolder();
+    mkdir("{$data}/mcp/demo/npm", recursive: true);
+    mcp($file, ['action' => 'remove', 'name' => 'demo'], data: $data);
     expect(new McpFile($file)->load())->toBe([]);
-    expect((string) file_get_contents("{$podman}.log"))->toContain('volume rm')->toContain('lah-mcp-demo');
+    expect(is_dir("{$data}/mcp/demo"))->toBeFalse();
     expect(mcp($file, ['action' => 'remove', 'name' => 'demo'])->getStatusCode())->toBe(1);
 });

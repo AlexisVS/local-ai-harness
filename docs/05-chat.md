@@ -18,8 +18,7 @@ The bug is in the `subtract` function. [...]
 
 - **The engine starts by itself**, in about 2 seconds, and stops when you leave, even with Ctrl+C. An engine that was already
   running is left alone.
-- **The first time**, it asks before downloading the engine and the model (about 2.2 GB). Later starts work offline.
-- **The key** of the engine is created the first time, in `~/.config/local-ai-harness/engine-key`, readable only by you.
+- **The first time**, it unpacks its programs and models in your home folder. Nothing is downloaded.
 - **The conversation is remembered** until you leave. When it becomes too long for the model, a new one starts.
 - **A home folder is refused.** The model can read the whole project, and a home folder holds keys and private files.
 

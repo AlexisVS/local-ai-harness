@@ -7,7 +7,6 @@ namespace LocalAiHarness\Command;
 use LocalAiHarness\Engine\EngineFailed;
 use LocalAiHarness\Engine\EngineRunner;
 use LocalAiHarness\Ui\TerminalUi;
-use Symfony\Component\Console\Input\InputInterface;
 
 /** Makes sure that the engines run while they are needed, and not longer. */
 final class EngineLauncher
@@ -24,7 +23,7 @@ final class EngineLauncher
     }
 
     /** @throws EngineFailed */
-    public function start(InputInterface $input, TerminalUi $ui): void
+    public function start(TerminalUi $ui): void
     {
         $stopped = array_values(array_filter(
             $this->runners,
@@ -32,16 +31,6 @@ final class EngineLauncher
         ));
         if ($stopped === []) {
             return;
-        }
-
-        $missing = array_map(
-            static fn(EngineRunner $runner): string => $runner->description(),
-            array_filter($stopped, static fn(EngineRunner $runner): bool => !$runner->isDownloaded()),
-        );
-        if ($missing !== [] && !$ui->confirm($input, 'First start: download ' . implode(' and ', $missing) . '?')) {
-            throw new EngineFailed(
-                'Nothing was downloaded. To need less, set contextMode or webSearch to false in config.json.',
-            );
         }
 
         // Closing the terminal or pressing Ctrl+C must not leave the engines running.
@@ -54,7 +43,7 @@ final class EngineLauncher
         foreach ($stopped as $runner) {
             $this->started[] = $runner;
             $ui->status('Starting the engine...');
-            $runner->start($ui->status(...));
+            $runner->start();
         }
         $ui->clearStatus();
     }

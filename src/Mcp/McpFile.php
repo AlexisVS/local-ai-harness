@@ -32,7 +32,7 @@ final readonly class McpFile
 
         $servers = [];
         foreach ($data as $name => $server) {
-            if (!is_array($server) || !is_string($server['image'] ?? null)) {
+            if (!is_array($server)) {
                 throw new McpFailed("{$this->path}: {$name} is not valid. Remove it, then add it again.");
             }
             $tools = [];
@@ -46,7 +46,6 @@ final readonly class McpFile
             $servers[] = McpServer::fromCommand(
                 (string) $name,
                 self::texts($server['command'] ?? null),
-                $server['image'],
                 ($server['network'] ?? false) === true,
                 self::texts($server['variables'] ?? null),
             )->with($tools, ($server['legacy'] ?? false) === true);
@@ -69,7 +68,6 @@ final readonly class McpFile
                 $tools[$tool->name] = ['description' => $tool->description, 'schema' => $tool->schema];
             }
             $data[$server->name] = [
-                'image' => $server->image,
                 'command' => $server->command,
                 'network' => $server->network,
                 'variables' => $server->variables,

@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use LocalAiHarness\Context\LongText;
 use LocalAiHarness\Engine\ToolCall;
-use LocalAiHarness\Mcp\McpConnection;
-use LocalAiHarness\Mcp\McpContainer;
 use LocalAiHarness\Mcp\McpFailed;
 use LocalAiHarness\Mcp\McpServer;
 use LocalAiHarness\Mcp\McpServers;
@@ -16,9 +14,10 @@ use LocalAiHarness\Tool\ToolRegistry;
 /** A server installed with all its tools, as the harness sees it later. */
 function installed(string $mode = 'modern', array $options = []): array
 {
-    $container = new McpContainer(mcpPodman($mode));
+    $container = mcpContainer($mode);
     $server = McpServer::fromCommand('demo', ['npx', '-y', 'demo'], ...$options);
-    $connection = new McpConnection($container->command($server, install: true));
+    $container->prepare($server);
+    $connection = $container->connect($server, install: true);
     $server = $server->with($connection->tools(), $connection->legacy);
     $connection->close();
 
@@ -86,25 +85,33 @@ it('isolates the server', function (): void {
     $line = implode(' ', $container->command($server));
 
     expect($line)
-        ->toContain('--network none')
-        ->toContain('--read-only')
-        ->toContain('--cap-drop all')
-        ->toMatch('/node@sha256:[0-9a-f]{64} npx -y demo$/');
-    expect(implode(' ', $container->command($server, install: true)))->not->toContain('--network none');
+        ->toContain('--unshare-all')
+        ->toContain('--cap-drop ALL')
+        ->toContain('/tools/node-26.10.0 /opt')
+        ->toContain('/mcp/demo /cache')
+        ->toMatch('/-- npx -y demo$/')
+        ->not->toContain('--share-net');
+    expect(implode(' ', $container->command($server, install: true)))
+        ->toContain('public-only')
+        ->toContain('--share-net');
 });
 
-it('keeps the network and passes the names of the secrets only when asked', function (): void {
+it('keeps the network and passes the secrets only when asked', function (): void {
     [, $server, $container] = installed(options: ['network' => true, 'variables' => ['DEMO_TOKEN']]);
     $line = implode(' ', $container->command($server));
 
-    expect($line)->not->toContain('--network none')->toContain('-e DEMO_TOKEN ');
+    expect($line)->toContain('--share-net')->not->toContain('DEMO_TOKEN');
+    putenv('DEMO_TOKEN=abc');
+    putenv('OTHER_TOKEN=def');
+    $environment = $container->environment($server);
+    putenv('DEMO_TOKEN');
+    putenv('OTHER_TOKEN');
+    expect($environment['DEMO_TOKEN'])->toBe('abc')->and($environment['OTHER_TOKEN'])->toBeFalse();
 });
 
-it('needs an image for other programs', function (): void {
-    expect(McpServer::fromCommand('demo', [], image: 'docker.io/mcp/time')->image)->toBe('docker.io/mcp/time');
-    expect(McpServer::fromCommand('demo', ['uvx', 'x'])->image)->toContain('astral-sh/uv');
+it('refuses other programs', function (): void {
     McpServer::fromCommand('demo', ['./server']);
-})->throws(McpFailed::class, '--image');
+})->throws(McpFailed::class, 'npx or uvx');
 
 it('refuses a name that could be confused', function (string $name): void {
     McpServer::fromCommand($name, ['npx', 'x']);

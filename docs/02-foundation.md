@@ -5,42 +5,29 @@ This step has no AI in it. It sets up the project and proves that it can be ship
 ## `harness doctor`
 
 ```text
-ok   Podman      podman version 6.2.1
-ok   Bubblewrap  can isolate commands
-FAIL Engine      not running at http://127.0.0.1:9931
+ok   Sandbox     can isolate programs
+ok   Engine      can start on this machine
 ```
 
 The command returns an error code if one check fails, so a script can use it.
 
-The bubblewrap check starts a real sandbox instead of asking for a version number: bubblewrap can be installed and still be
-blocked by the system.
+Both checks start the real programs instead of asking for a version number: a sandbox can be there and still be blocked by
+the system.
 
 ## Settings
 
 Settings are read from `~/.config/local-ai-harness/config.json`. The file is optional.
 
 ```json
-{ "engineUrl": "http://127.0.0.1:9931" }
+{ "contextMode": true, "webSearch": true }
 ```
 
-- They are **never read from the project** the model works on. Otherwise the model could change its own rules.
-- The engine must be on this machine, because the harness will send it the content of files.
-- The key of the engine is in its own file, `engine-key`, in the same folder.
+- `contextMode` searches long texts by meaning ([step 8](08-context.md)), `webSearch` runs the local search engine
+  ([step 9](09-web-search.md)). Turning them off saves memory.
+- Settings are **never read from the project** the model works on. Otherwise the model could change its own rules.
 - An unknown setting is an error. A typing mistake must not be silently ignored.
 
 ## One file
 
-`dist/harness` contains PHP 8.6 and the harness. It runs on Linux x86_64 without PHP installed. We tried it on Fedora and
-Alpine containers that have no PHP.
-
-```text
-micro.sfx (PHP, compiled once)  +  harness.phar (our code)  =  dist/harness
-```
-
-- [static-php-cli](https://github.com/crazywhalecc/static-php-cli) compiles PHP inside a throwaway container. It had no
-  ready-made PHP 8.6 for Linux when we built this.
-- [Box](https://github.com/box-project/box) packs our code and its libraries, without the development tools.
-- Both tools are pinned to a version and checked against a SHA-256 digest.
-- The harness only talks to `127.0.0.1` over plain HTTP, so this PHP has neither `curl` nor `openssl`.
-
-Podman, bubblewrap and the engine are still needed next to that file.
+The harness is published as one file that needs nothing else. It was first made with static-php-cli and Box. It is now made
+with [FrankenPHP](https://frankenphp.dev): see [step 11](11-single-file.md).

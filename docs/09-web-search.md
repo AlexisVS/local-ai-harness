@@ -9,13 +9,12 @@ person, it found nothing in the project and invented a biography.
 
 ## The search engine
 
-[SearXNG](https://github.com/searxng/searxng) (AGPL-3.0) runs in its own container, started and stopped by the harness. It
+[SearXNG](https://github.com/searxng/searxng) (AGPL-3.0) runs in its own sandbox, started and stopped by the harness. It
 has no index of its own: it asks public search engines and puts their answers together. There is no account and no key.
 
 - **It always asks**, and shows the exact words. They leave your machine, for Google, DuckDuckGo and others.
 - The model gets five results at most, and only `https` addresses.
 - Those engines can block SearXNG at any time. The harness then says which one refused, and why.
-- The first start downloads about 100 MB more.
 
 To turn it off, write this in `~/.config/local-ai-harness/config.json`:
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace LocalAiHarness\Command;
 
-use LocalAiHarness\Mcp\McpConnection;
 use LocalAiHarness\Mcp\McpContainer;
 use LocalAiHarness\Mcp\McpFailed;
 use LocalAiHarness\Mcp\McpFile;
@@ -28,14 +27,13 @@ final class McpCommand extends Command
     private const string HELP = <<<'TEXT'
         harness mcp add <name> -- npx -y <package>    a server written in JavaScript
         harness mcp add <name> -- uvx <package>       a server written in Python
-        harness mcp add <name> --image <image>        any container image
         harness mcp list
         harness mcp remove <name>
         TEXT;
 
     public function __construct(
         private readonly McpFile $file,
-        private readonly McpContainer $container = new McpContainer(),
+        private readonly McpContainer $container,
     ) {
         parent::__construct();
     }
@@ -47,7 +45,6 @@ final class McpCommand extends Command
             ->addArgument('action', InputArgument::OPTIONAL, 'add, list or remove', 'list')
             ->addArgument('name', InputArgument::OPTIONAL, 'A short name for the server')
             ->addArgument('server', InputArgument::IS_ARRAY, 'The command of the server, after --')
-            ->addOption('image', null, InputOption::VALUE_REQUIRED, 'Container image, when npx or uvx is not enough')
             ->addOption('tools', null, InputOption::VALUE_REQUIRED, 'Tools to use, separated by commas, or "all"')
             ->addOption('network', null, InputOption::VALUE_NONE, 'Let the server use the Internet once installed')
             ->addOption(
@@ -87,13 +84,7 @@ final class McpCommand extends Command
         $command = $input->getArgument('server');
         /** @var list<string> $variables */
         $variables = $input->getOption('env');
-        $server = McpServer::fromCommand(
-            $name,
-            $command,
-            (string) $input->getOption('image'),
-            $input->getOption('network') === true,
-            $variables,
-        );
+        $server = McpServer::fromCommand($name, $command, $input->getOption('network') === true, $variables);
         $servers = $this->file->load();
         if (in_array($name, array_column($servers, 'name'), strict: true)) {
             throw new McpFailed("{$name} already exists. First: harness mcp remove {$name}");
@@ -102,7 +93,7 @@ final class McpCommand extends Command
         self::write($output, 'This installs a program written by someone else: ' . self::program($server));
         self::write(
             $output,
-            'It runs in a container that cannot see your files. It can use the Internet '
+            'It runs in a sandbox that cannot see your files. It can use the Internet '
             . ($server->network ? 'at any time.' : 'during this installation only.'),
         );
         if (!$ui->confirm($input, 'Install it?')) {
@@ -111,8 +102,9 @@ final class McpCommand extends Command
 
         try {
             $ui->status('Installing...');
-            // The first time, the image and the package have to be downloaded.
-            $connection = new McpConnection($this->container->command($server, install: true), timeout: 300);
+            // The first time, what runs this kind of server has to be downloaded.
+            $this->container->prepare($server);
+            $connection = $this->container->connect($server, install: true, timeout: 300);
             $tools = $connection->tools();
             $connection->close();
             $ui->clearStatus();
@@ -208,6 +200,6 @@ final class McpCommand extends Command
 
     private static function program(McpServer $server): string
     {
-        return $server->command === [] ? $server->image : implode(' ', $server->command);
+        return implode(' ', $server->command);
     }
 }

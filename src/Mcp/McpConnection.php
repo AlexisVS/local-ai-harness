@@ -18,13 +18,17 @@ final class McpConnection
     private readonly StdioTransport $transport;
     private int $lastId = 0;
 
-    /** @param list<string> $command */
+    /**
+     * @param list<string> $command
+     * @param array<string, string|false> $environment
+     */
     public function __construct(
         array $command,
+        array $environment,
         public private(set) bool $legacy = false,
         private readonly int $timeout = 60,
     ) {
-        $this->transport = new StdioTransport($command);
+        $this->transport = new StdioTransport($command, $environment);
         if ($legacy) {
             $this->initialize();
         }
@@ -156,7 +160,7 @@ final class McpConnection
     /** @return array{name: string, version: string} */
     private static function client(): array
     {
-        return ['name' => 'local-ai-harness', 'version' => '0.2.0'];
+        return ['name' => 'local-ai-harness', 'version' => '0.3.0'];
     }
 
     /** @return list<string> */

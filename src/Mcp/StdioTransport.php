@@ -19,11 +19,14 @@ final class StdioTransport
     /** What was received after the last complete line. */
     private string $received = '';
 
-    /** @param list<string> $command */
-    public function __construct(array $command)
+    /**
+     * @param list<string> $command
+     * @param array<string, string|false> $environment
+     */
+    public function __construct(array $command, array $environment)
     {
         $this->input = new InputStream();
-        $this->process = new Process($command, input: $this->input, timeout: null);
+        $this->process = new Process($command, env: $environment, input: $this->input, timeout: null);
 
         try {
             $this->process->start();
