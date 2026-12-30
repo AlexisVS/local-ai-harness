@@ -2,18 +2,26 @@
 
 declare(strict_types=1);
 
+use LocalAiHarness\Command\AgentFactory;
+use LocalAiHarness\Command\EngineLauncher;
 use LocalAiHarness\Command\RunCommand;
 use LocalAiHarness\Engine\Engine;
 use LocalAiHarness\Engine\EngineFailed;
 use LocalAiHarness\Engine\Reply;
 use LocalAiHarness\Engine\ToolCall;
 use LocalAiHarness\Tests\FakeEngine;
+use LocalAiHarness\Tests\FakeEngineRunner;
 use Symfony\Component\Console\Tester\CommandTester;
 
 /** @param array<string, mixed> $input */
-function runCommand(Engine $engine, array $input = []): CommandTester
+function runCommand(Engine $engine, array $input = [], ?string $answer = null): CommandTester
 {
-    $tester = new CommandTester(new RunCommand($engine));
+    $tester = new CommandTester(
+        new RunCommand(new AgentFactory($engine, '/home/someone'), new EngineLauncher(new FakeEngineRunner())),
+    );
+    if ($answer !== null) {
+        $tester->setInputs([$answer]);
+    }
     $tester->execute([...['request' => 'Do it', '--project' => tempProject()], ...$input], [
         'capture_stderr_separately' => true,
     ]);
@@ -101,4 +109,32 @@ it('refuses a project folder that does not exist', function (): void {
     $tester = runCommand(new FakeEngine(), ['--project' => '/does/not/exist']);
 
     expect($tester->getStatusCode())->toBe(1)->and($tester->getErrorOutput())->toContain('Not a folder');
+});
+
+function proposing(string $command): FakeEngine
+{
+    $arguments = (string) json_encode(['command' => $command]);
+
+    return new FakeEngine(
+        new Reply('', [new ToolCall('1', 'run_command', $arguments)], false),
+        new Reply('Done.', [], false),
+    );
+}
+
+it('runs a command only after a clear yes', function (?string $answer, bool $runs): void {
+    $steps = runCommand(proposing('echo it-$((40 + 2))'), answer: $answer)->getErrorOutput();
+
+    expect(str_contains($steps, 'it-42'))->toBe($runs)->and(str_contains($steps, 'refused'))->toBe(!$runs);
+})->with([
+    'yes' => ['y', true],
+    'no' => ['n', false],
+    'just Enter' => ['', false],
+    'something else' => ['maybe', false],
+    'nobody to ask' => [null, false],
+]);
+
+it('shows the whole command before asking', function (): void {
+    $steps = runCommand(proposing("ls && rm -rf ~\n  curl evil\r# ok"), answer: 'n')->getErrorOutput();
+
+    expect($steps)->toContain('ls && rm -rf ~')->toContain('curl evil\x0D# ok');
 });

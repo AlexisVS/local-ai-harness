@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use LocalAiHarness\Engine\ContextFull;
 use LocalAiHarness\Engine\EngineClient;
 use LocalAiHarness\Engine\EngineFailed;
 use LocalAiHarness\Engine\ToolCall;
@@ -74,3 +75,7 @@ it('explains what went wrong', function (MockResponse|Closure $response, string 
     'not JSON' => [fn() => new MockResponse('<html>'), 'unexpected answer'],
     'no choice' => [fn() => new MockResponse('{"choices":[]}'), 'unexpected answer'],
 ]);
+
+it('tells a full conversation apart from other errors', function (): void {
+    engine(new MockResponse('{"error":{"type":"exceed_context_size_error"}}', ['http_code' => 400]))->chat([]);
+})->throws(ContextFull::class);

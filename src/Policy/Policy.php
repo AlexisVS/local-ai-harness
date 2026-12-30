@@ -11,6 +11,7 @@ final readonly class Policy
     {
         return match ($tool) {
             'read_file' => Decision::Allow,
+            'run_command' => Decision::Ask,
             default => Decision::Deny,
         };
     }

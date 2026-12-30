@@ -5,6 +5,7 @@ declare(strict_types=1);
 use LocalAiHarness\Agent\Agent;
 use LocalAiHarness\Agent\Event;
 use LocalAiHarness\Agent\Event\AnswerReceived;
+use LocalAiHarness\Agent\Event\ModelAsked;
 use LocalAiHarness\Agent\Event\Stopped;
 use LocalAiHarness\Agent\Event\ToolDenied;
 use LocalAiHarness\Agent\Event\ToolFinished;
@@ -14,8 +15,10 @@ use LocalAiHarness\Engine\Reply;
 use LocalAiHarness\Engine\ToolCall;
 use LocalAiHarness\Policy\PathGuard;
 use LocalAiHarness\Policy\Policy;
+use LocalAiHarness\Sandbox\BubblewrapSandbox;
 use LocalAiHarness\Tests\FakeEngine;
 use LocalAiHarness\Tool\ReadFile;
+use LocalAiHarness\Tool\RunShell;
 use LocalAiHarness\Tool\ToolRegistry;
 
 function calls(string $name, string $arguments, string $id = 'a1'): Reply
@@ -29,15 +32,22 @@ function says(string $text): Reply
 }
 
 /** @return array{?string, list<Event>} */
-function play(Engine $engine, ?string $project = null): array
+function play(Engine $engine, ?string $project = null, bool $approve = false): array
 {
     $events = [];
+    $project ??= tempProject();
     $agent = new Agent(
         $engine,
-        new ToolRegistry([new ReadFile(new PathGuard($project ?? tempProject()))]),
+        new ToolRegistry([
+            new ReadFile(new PathGuard($project)),
+            new RunShell(new BubblewrapSandbox($project)),
+        ]),
         new Policy(),
+        static fn(string $tool, array $arguments): bool => $approve,
         static function (Event $event) use (&$events): void {
-            $events[] = $event;
+            if (!$event instanceof ModelAsked) {
+                $events[] = $event;
+            }
         },
     );
 
@@ -85,7 +95,8 @@ it('refuses a forbidden action and tells the model', function (string $name, str
 })->with([
     'outside the project' => ['read_file', '{"path":"../secret.txt"}'],
     'protected file' => ['read_file', '{"path":".env"}'],
-    'unknown tool' => ['run_command', '{"command":"rm -rf /"}'],
+    'unknown tool' => ['delete_all', '{}'],
+    'command refused by the user' => ['run_command', '{"command":"cat ../secret.txt"}'],
     'broken arguments' => ['read_file', '{"path":'],
 ]);
 
@@ -154,7 +165,13 @@ it('does not let a file imitate the markers of the conversation', function (): v
 
 it('can turn the answer into structured JSON', function (): void {
     $engine = new FakeEngine(says('Paris'), says('{"title":"Capital","summary":"Paris","steps":[]}'));
-    $agent = new Agent($engine, new ToolRegistry([]), new Policy(), static fn(Event $event): null => null);
+    $agent = new Agent(
+        $engine,
+        new ToolRegistry([]),
+        new Policy(),
+        static fn(): bool => false,
+        static fn(Event $event): null => null,
+    );
 
     expect($agent->run('Capital?', structured: true))
         ->toBe('{"title":"Capital","summary":"Paris","steps":[]}')
@@ -164,10 +181,41 @@ it('can turn the answer into structured JSON', function (): void {
 
 it('gives no answer when the structured JSON is unusable', function (Reply $reply): void {
     $engine = new FakeEngine(says('Paris'), $reply);
-    $agent = new Agent($engine, new ToolRegistry([]), new Policy(), static fn(Event $event): null => null);
+    $agent = new Agent(
+        $engine,
+        new ToolRegistry([]),
+        new Policy(),
+        static fn(): bool => false,
+        static fn(Event $event): null => null,
+    );
 
     expect($agent->run('Capital?', structured: true))->toBeNull();
 })->with([
     'cut off' => fn() => new Reply('{"title":"Cap', [], true),
     'not JSON' => fn() => says('Paris'),
 ]);
+
+it('runs a command once the user agrees, and the project does not change', function (): void {
+    $project = tempProject();
+    $engine = new FakeEngine(calls('run_command', '{"command":"rm -rf ./* && echo gone"}'), says('Deleted.'));
+    [$answer] = play($engine, $project, approve: true);
+
+    expect($answer)
+        ->toBe('Deleted.')
+        ->and($engine->received[1][3]['content'])
+        ->toContain('gone')
+        ->and(file_get_contents("{$project}/notes.txt"))
+        ->toBe('Meeting on May 12.');
+});
+
+it('does not ask the user before reading', function (): void {
+    $agent = new Agent(
+        new FakeEngine(calls('read_file', '{"path":"notes.txt"}'), says('Done.')),
+        new ToolRegistry([new ReadFile(new PathGuard(tempProject()))]),
+        new Policy(),
+        static fn(): bool => throw new LogicException('Nobody should be asked.'),
+        static fn(Event $event): null => null,
+    );
+
+    expect($agent->run('Read'))->toBe('Done.');
+});

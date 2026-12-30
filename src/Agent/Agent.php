@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LocalAiHarness\Agent;
 
 use LocalAiHarness\Agent\Event\AnswerReceived;
+use LocalAiHarness\Agent\Event\ModelAsked;
 use LocalAiHarness\Agent\Event\Stopped;
 use LocalAiHarness\Agent\Event\ToolDenied;
 use LocalAiHarness\Agent\Event\ToolFinished;
@@ -41,24 +42,38 @@ final class Agent
         'additionalProperties' => false,
     ];
 
-    /** @param \Closure(Event): void $listener */
+    /** @var list<array<string, mixed>> what was said so far, without the requests that failed */
+    private array $conversation;
+
+    /**
+     * @param \Closure(string, array<string, string>): bool $approve asks the user, with the tool and its arguments
+     * @param \Closure(Event): void $listener
+     */
     public function __construct(
         private readonly Engine $engine,
         private readonly ToolRegistry $tools,
         private readonly Policy $policy,
+        private readonly \Closure $approve,
         private readonly \Closure $listener,
-    ) {}
+    ) {
+        $this->forget();
+    }
+
+    /** Starts a new conversation. */
+    public function forget(): void
+    {
+        $this->conversation = [['role' => 'system', 'content' => self::PROMPT]];
+    }
 
     /** Returns the answer, or null if the loop had to stop. */
     public function run(string $request, bool $structured = false): ?string
     {
-        $messages = [
-            ['role' => 'system', 'content' => self::PROMPT],
-            ['role' => 'user', 'content' => $request],
-        ];
+        $messages = $this->conversation;
+        $messages[] = ['role' => 'user', 'content' => $request];
         $seen = [];
 
         for ($step = 0; $step < self::MAX_STEPS; $step++) {
+            ($this->listener)(new ModelAsked());
             $reply = $this->engine->chat($messages, $this->tools->definitions());
 
             if ($reply->cutOff) {
@@ -102,8 +117,13 @@ final class Agent
             $arguments = $this->tools->arguments($call);
             ($this->listener)(new ToolProposed($call->name, $arguments));
 
-            if ($this->policy->decide($call->name) === Decision::Deny) {
-                throw new ToolFailed('This action is not allowed.');
+            $allowed = match ($this->policy->decide($call->name)) {
+                Decision::Allow => true,
+                Decision::Ask => ($this->approve)($call->name, $arguments),
+                Decision::Deny => false,
+            };
+            if (!$allowed) {
+                throw new ToolFailed('This action was not allowed.');
             }
 
             $result = $this->tools->run($call->name, $arguments);
@@ -128,6 +148,7 @@ final class Agent
         if ($structured) {
             $messages[] = ['role' => 'assistant', 'content' => $text];
             $messages[] = ['role' => 'user', 'content' => 'Give this answer again as JSON.'];
+            ($this->listener)(new ModelAsked());
             $reply = $this->engine->chat($messages, schema: self::SCHEMA);
             $text = $reply->text;
 
@@ -136,6 +157,7 @@ final class Agent
             }
         }
 
+        $this->conversation = [...$messages, ['role' => 'assistant', 'content' => $text]];
         ($this->listener)(new AnswerReceived($text));
 
         return $text;

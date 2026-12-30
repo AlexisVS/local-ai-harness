@@ -47,3 +47,7 @@ it('asks the health address of the engine', function (): void {
 
     expect($response->getRequestUrl())->toBe('http://127.0.0.1:9931/health');
 });
+
+it('starts a real sandbox to check bubblewrap', function (): void {
+    expect(new BubblewrapCheck()->run()->ok)->toBeTrue();
+});

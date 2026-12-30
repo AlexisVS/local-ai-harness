@@ -7,5 +7,6 @@ namespace LocalAiHarness\Policy;
 enum Decision
 {
     case Allow;
+    case Ask;
     case Deny;
 }

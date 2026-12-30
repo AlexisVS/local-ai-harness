@@ -4,6 +4,8 @@ Before writing the harness, we checked that the model is fast and accurate enoug
 
 ## Running it
 
+The harness now does this by itself (see [step 5](05-chat.md)). This is how to do it by hand.
+
 The engine is `llama-server` (llama.cpp 1.2.0) in a Podman container. The model (1.28 GB) is downloaded on first start and kept in a volume.
 
 ```bash

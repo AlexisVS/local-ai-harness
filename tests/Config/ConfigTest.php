@@ -14,7 +14,7 @@ function configFile(string $content): string
 }
 
 it('uses safe defaults when there is no file', function (): void {
-    expect(Config::load('/does/not/exist.json')->engineUrl)->toBe('http://127.0.0.1:9931');
+    expect(Config::load(tempFolder() . '/config.json')->engineUrl)->toBe('http://127.0.0.1:9931');
 });
 
 it('reads the engine address from the file', function (): void {
@@ -51,6 +51,14 @@ it('reads the engine key from its own file, next to the settings', function (): 
     expect(Config::load("{$folder}/config.json")->engineKey)->toBe('abc123');
 });
 
-it('works without an engine key', function (): void {
-    expect(Config::load(tempFolder() . '/config.json')->engineKey)->toBe('');
+it('creates a private engine key the first time', function (): void {
+    $file = tempFolder() . '/new/config.json';
+    $key = Config::load($file)->engineKey;
+
+    expect($key)
+        ->toMatch('/^[0-9a-f]{48}$/')
+        ->and(Config::load($file)->engineKey)
+        ->toBe($key)
+        ->and(fileperms(dirname($file) . '/engine-key') & 0o777)
+        ->toBe(0o600);
 });

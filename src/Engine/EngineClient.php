@@ -46,22 +46,24 @@ final readonly class EngineClient implements Engine
         }
 
         if ($status !== 200) {
-            throw new EngineFailed(self::reason($status, $data));
+            throw self::failure($status, $data);
         }
 
         return self::reply($data);
     }
 
-    private static function reason(int $status, mixed $data): string
+    private static function failure(int $status, mixed $data): EngineFailed
     {
         $error = is_array($data) && is_array($data['error'] ?? null) ? $data['error'] : [];
         $message = is_string($error['message'] ?? null) ? $error['message'] : 'no details';
 
         return match (true) {
-            $status === 401 => 'The engine refused the key.',
-            $status === 503 => 'The engine is still loading the model, try again in a moment.',
-            ($error['type'] ?? null) === 'exceed_context_size_error' => 'The conversation is too long for the model.',
-            default => "The engine failed (HTTP {$status}): {$message}",
+            $status === 401 => new EngineFailed('The engine refused the key.'),
+            $status === 503 => new EngineFailed('The engine is still loading the model, try again in a moment.'),
+            ($error['type'] ?? null) === 'exceed_context_size_error' => new ContextFull(
+                'The conversation is too long for the model.',
+            ),
+            default => new EngineFailed("The engine failed (HTTP {$status}): {$message}"),
         };
     }
 

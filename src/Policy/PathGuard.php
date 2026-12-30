@@ -7,10 +7,7 @@ namespace LocalAiHarness\Policy;
 /** Turns a path given by the model into a real file of the project, or refuses it. */
 final readonly class PathGuard
 {
-    /** Secrets, and files that other programs obey. ".env*" is handled apart. */
-    private const array PROTECTED = ['.git', '.mcp.json', '.claude', '.idea', '.vscode'];
-
-    private string $project;
+    public string $project;
 
     public function __construct(string $project)
     {
@@ -52,8 +49,8 @@ final readonly class PathGuard
             throw new PathRefused("This path is outside the project: {$path}");
         }
 
-        foreach (explode('/', strtolower(substr($absolute, strlen($this->project)))) as $part) {
-            if (in_array($part, self::PROTECTED, strict: true) || str_starts_with($part, '.env')) {
+        foreach (explode('/', substr($absolute, strlen($this->project))) as $part) {
+            if (ProtectedFiles::has($part)) {
                 throw new PathRefused("This file is protected: {$path}");
             }
         }

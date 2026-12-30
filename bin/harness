@@ -3,7 +3,10 @@
 
 declare(strict_types=1);
 
+use LocalAiHarness\Command\AgentFactory;
+use LocalAiHarness\Command\ChatCommand;
 use LocalAiHarness\Command\DoctorCommand;
+use LocalAiHarness\Command\EngineLauncher;
 use LocalAiHarness\Command\RunCommand;
 use LocalAiHarness\Config\Config;
 use LocalAiHarness\Config\InvalidConfig;
@@ -11,13 +14,16 @@ use LocalAiHarness\Doctor\BubblewrapCheck;
 use LocalAiHarness\Doctor\EngineCheck;
 use LocalAiHarness\Doctor\PodmanCheck;
 use LocalAiHarness\Engine\EngineClient;
+use LocalAiHarness\Engine\PodmanEngine;
 use Symfony\Component\Console\Application;
 use Symfony\Component\HttpClient\NativeHttpClient;
 
 require __DIR__ . '/../vendor/autoload.php';
 
+$home = (string) getenv('HOME');
+
 try {
-    $config = Config::load((string) getenv('HOME') . '/.config/local-ai-harness/config.json');
+    $config = Config::load($home . '/.config/local-ai-harness/config.json');
 } catch (InvalidConfig $error) {
     fwrite(STDERR, $error->getMessage() . PHP_EOL);
     exit(1);
@@ -32,5 +38,10 @@ $application->addCommand(new DoctorCommand([
     new BubblewrapCheck(),
     new EngineCheck($http, $config->engineUrl),
 ]));
-$application->addCommand(new RunCommand(new EngineClient($http, $config->engineUrl, $config->engineKey)));
+
+$agents = new AgentFactory(new EngineClient($http, $config->engineUrl, $config->engineKey), $home);
+$launcher = new EngineLauncher(new PodmanEngine($http, $config->engineUrl, $config->engineKey));
+$application->addCommand(new ChatCommand($agents, $launcher));
+$application->addCommand(new RunCommand($agents, $launcher));
+$application->setDefaultCommand('chat');
 $application->run();
