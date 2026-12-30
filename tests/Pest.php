@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use LocalAiHarness\Tool\Tool;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 use Symfony\Component\Process\Process;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 pest()->afterEach(function (): void {
     new Process(['rm', '-rf', '--', testFolders()])->run();
@@ -40,4 +43,34 @@ function tempProject(): string
 function runTool(Tool $tool, array $arguments): string
 {
     return ($tool->prepare($arguments)->run)();
+}
+
+/**
+ * A web without the Internet: every name leads to the given address.
+ *
+ * @param list<MockResponse> $responses
+ */
+function fakeWeb(array $responses, string $address = '93.184.215.14'): HttpClientInterface
+{
+    return new MockHttpClient($responses)->withOptions(['resolve' => ['example.com' => $address]]);
+}
+
+/**
+ * A script that replaces podman: it writes its arguments and the key it receives in a file.
+ *
+ * @return array{string, string} the program and the file
+ */
+function fakePodman(string $body = ''): array
+{
+    $folder = tempFolder();
+    $log = "{$folder}/log";
+    file_put_contents("{$folder}/podman", "#!/bin/sh\necho \"\$* key=\$LLAMA_API_KEY\" >> '{$log}'\n{$body}\n");
+    chmod("{$folder}/podman", 0o700);
+
+    return ["{$folder}/podman", $log];
+}
+
+function padded(string $text): string
+{
+    return $text . ' ' . str_repeat('-', 600);
 }

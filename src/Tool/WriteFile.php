@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LocalAiHarness\Tool;
 
+use LocalAiHarness\Context\LongText;
 use LocalAiHarness\Policy\PathGuard;
 use SebastianBergmann\Diff\Differ;
 use SebastianBergmann\Diff\Output\StrictUnifiedDiffOutputBuilder;
@@ -85,7 +86,7 @@ final readonly class WriteFile implements Tool
         if (!mb_check_encoding($content, 'UTF-8') || str_contains($content, "\0")) {
             throw new ToolFailed("This is not a text file: {$path}");
         }
-        if (substr_count($content, "\n") > self::MAX_LINES || mb_strlen($content, 'UTF-8') > ReadFile::MAX_CHARACTERS) {
+        if (substr_count($content, "\n") > self::MAX_LINES || mb_strlen($content, 'UTF-8') > LongText::MAX_CHARACTERS) {
             throw new ToolFailed("This file is too long to be rewritten safely: {$path}");
         }
         // They are altered before the model reads them, so it would write them back wrong.

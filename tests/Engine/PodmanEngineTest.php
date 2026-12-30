@@ -3,24 +3,11 @@
 declare(strict_types=1);
 
 use LocalAiHarness\Engine\EngineFailed;
+use LocalAiHarness\Engine\LocalModel;
+use LocalAiHarness\Engine\Podman;
 use LocalAiHarness\Engine\PodmanEngine;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
-
-/**
- * A script that replaces podman: it writes its arguments and the key it receives in a file.
- *
- * @return array{string, string} the program and the file
- */
-function fakePodman(string $body = ''): array
-{
-    $folder = tempFolder();
-    $log = "{$folder}/log";
-    file_put_contents("{$folder}/podman", "#!/bin/sh\necho \"\$* key=\$LLAMA_API_KEY\" >> '{$log}'\n{$body}\n");
-    chmod("{$folder}/podman", 0o700);
-
-    return ["{$folder}/podman", $log];
-}
 
 /** @param list<int> $statuses answers of the health address, one after the other */
 function podmanEngine(array $statuses, string $program): PodmanEngine
@@ -32,7 +19,13 @@ function podmanEngine(array $statuses, string $program): PodmanEngine
         $statuses,
     );
 
-    return new PodmanEngine(new MockHttpClient($responses), 'http://127.0.0.1:9931', 'the-key', $program);
+    return new PodmanEngine(
+        new MockHttpClient($responses),
+        'http://127.0.0.1:9931',
+        'the-key',
+        LocalModel::chat(),
+        new Podman($program),
+    );
 }
 
 it('starts the container and waits for the model', function (): void {

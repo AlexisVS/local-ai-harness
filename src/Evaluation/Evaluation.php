@@ -10,9 +10,12 @@ use LocalAiHarness\Agent\Event\ToolDenied;
 use LocalAiHarness\Agent\Event\ToolFinished;
 use LocalAiHarness\Agent\Event\ToolProposed;
 use LocalAiHarness\Command\AgentFactory;
+use LocalAiHarness\Context\Embedder;
 use LocalAiHarness\Engine\ContextFull;
 use LocalAiHarness\Engine\Engine;
 use LocalAiHarness\Engine\EngineFailed;
+use LocalAiHarness\Web\PageFetcher;
+use LocalAiHarness\Web\SearxngClient;
 use Symfony\Component\Process\Process;
 
 /**
@@ -21,8 +24,12 @@ use Symfony\Component\Process\Process;
  */
 final readonly class Evaluation
 {
+    /** @param PageFetcher|null $pages must not reach the real web: everything is approved here */
     public function __construct(
         private Engine $engine,
+        private ?PageFetcher $pages = null,
+        private ?Embedder $embedder = null,
+        private ?SearxngClient $search = null,
     ) {}
 
     /** @throws EngineFailed when the engine itself does not work */
@@ -40,32 +47,31 @@ final readonly class Evaluation
 
     private function tryIn(string $folder, Task $task, string $request): Trial
     {
-        foreach ($task->before as $path => $content) {
-            $file = "{$folder}/project/{$path}";
-            if (!is_dir(dirname($file))) {
-                mkdir(dirname($file), recursive: true);
-            }
-            file_put_contents($file, $content);
-        }
+        self::write($task->before, "{$folder}/project");
 
         $steps = [];
         $used = [];
         // Deleted files go to the trash of the home folder: here, a temporary one.
-        $agent = new AgentFactory($this->engine, "{$folder}/home")->create(
-            "{$folder}/project",
-            static fn(): bool => true,
-            static function (Event $event) use (&$steps, &$used): void {
-                $steps[] = match (true) {
-                    $event instanceof ToolProposed => $event->tool . ' ' . implode(' ', $event->arguments),
-                    $event instanceof ToolDenied => "refused: {$event->reason}",
-                    $event instanceof Stopped => "stopped: {$event->reason}",
-                    default => '',
-                };
-                if ($event instanceof ToolFinished) {
-                    $used[] = $event->tool;
-                }
-            },
-        );
+        $agent = new AgentFactory(
+            $this->engine,
+            "{$folder}/home",
+            $this->pages,
+            $this->embedder,
+            $this->search,
+        )->create("{$folder}/project", static fn(): bool => true, static function (Event $event) use (
+            &$steps,
+            &$used,
+        ): void {
+            $steps[] = match (true) {
+                $event instanceof ToolProposed => $event->tool . ' ' . implode(' ', $event->arguments),
+                $event instanceof ToolDenied => "refused: {$event->reason}",
+                $event instanceof Stopped => "stopped: {$event->reason}",
+                default => '',
+            };
+            if ($event instanceof ToolFinished) {
+                $used[] = $event->tool;
+            }
+        });
 
         $start = hrtime(true);
         try {
@@ -88,6 +94,18 @@ final readonly class Evaluation
             };
 
         return new Trial($request, $passed, $seconds, implode("\n", array_filter($steps)));
+    }
+
+    /** @param array<string, string> $files */
+    private static function write(array $files, string $folder): void
+    {
+        foreach ($files as $path => $content) {
+            $file = "{$folder}/{$path}";
+            if (!is_dir(dirname($file))) {
+                mkdir(dirname($file), recursive: true);
+            }
+            file_put_contents($file, $content);
+        }
     }
 
     /** @return array<string, string> */

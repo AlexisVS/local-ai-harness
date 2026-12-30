@@ -36,7 +36,7 @@ The files are still there.
 | Network | None, not even `127.0.0.1` |
 | Environment variables | Emptied, because they often hold tokens |
 | Time | 30 seconds, then the command and its children are stopped |
-| Output | The first 1,000 and last 3,000 characters |
+| Output | The first 1,000 and last 3,000 characters (since [step 8](08-context.md), the useful passages too) |
 
 If the sandbox cannot start, the command does not run. There is no fallback.
 
@@ -45,7 +45,7 @@ If the sandbox cannot start, the command does not run. There is no fallback.
 - **Memory:** a command can fill the memory of the machine until its time runs out.
 - **A flaw in the Linux kernel:** the sandbox shares the kernel with your machine.
 - **Secrets with an ordinary name:** `config/passwords.txt` is not hidden. With no network, a command cannot send it anywhere,
-  but the model can read it.
+  but the model can read it. Since step 8, a web address could carry it away: read the address before you approve it.
 - **Lasting effects:** this is the price of the throwaway copy. `composer install` works on nothing that you keep.
 
 ## Tried with the real model

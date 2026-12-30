@@ -9,7 +9,10 @@ use LocalAiHarness\Engine\ToolCall;
 use LocalAiHarness\Evaluation\Evaluation;
 use LocalAiHarness\Evaluation\Task;
 use LocalAiHarness\Evaluation\Tasks;
+use LocalAiHarness\Tests\FakeEmbedder;
 use LocalAiHarness\Tests\FakeEngine;
+use LocalAiHarness\Web\PageFetcher;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 function evaluationFolders(): int
 {
@@ -105,4 +108,17 @@ it('has ten tasks, each asked in five ways', function (): void {
     foreach ($tasks as $task) {
         expect(array_unique($task->requests))->toHaveCount(5);
     }
+});
+
+it('gives the model the same tools as in real use', function (): void {
+    $engine = new FakeEngine(
+        new Reply('', [new ToolCall('1', 'web_fetch', '{"url":"https://example.com","question":"cat"}')], false),
+        new Reply('Done', [], false),
+    );
+    $web = new PageFetcher(fakeWeb([
+        new MockResponse('<p>All about the cat</p>', ['response_headers' => ['content-type' => 'text/html']]),
+    ]));
+    $task = new Task('a', ['a'], before: [], after: [], tool: 'web_fetch');
+
+    expect(new Evaluation($engine, $web, new FakeEmbedder())->try($task, 'a')->passed)->toBeTrue();
 });

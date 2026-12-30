@@ -30,6 +30,12 @@ final class FakeEngineRunner implements EngineRunner
     }
 
     #[\Override]
+    public function description(): string
+    {
+        return 'the fake model';
+    }
+
+    #[\Override]
     public function start(\Closure $progress): void
     {
         $this->done[] = 'start';

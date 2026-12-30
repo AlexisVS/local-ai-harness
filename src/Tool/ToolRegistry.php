@@ -17,6 +17,11 @@ final readonly class ToolRegistry
     /** @return list<array<string, mixed>> */
     public function definitions(): array
     {
+        $useful = array_values(array_filter(
+            $this->tools,
+            static fn(Tool $tool): bool => !$tool instanceof SometimesUseful || $tool->isUseful(),
+        ));
+
         return array_map(static fn(Tool $tool): array => [
             'type' => 'function',
             'function' => [
@@ -31,7 +36,7 @@ final readonly class ToolRegistry
                     'required' => array_keys($tool->parameters()),
                 ],
             ],
-        ], $this->tools);
+        ], $useful);
     }
 
     /** @return array<string, string> */

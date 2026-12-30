@@ -53,3 +53,10 @@ None of them damaged a file: the model did too little, or something useless.
 - The files are tiny and the tasks have one or two steps. This is not a measure of real software development.
 - The instructions given to the model were adjusted before this run, after trying similar requests. New tasks may do worse.
 - Fifty trials are few: a difference of two or three between two versions means little.
+
+## Again after step 8
+
+With `web_fetch` and `search_context` added to the tools, the same 50 trials gave **47/50**, 7 seconds on average. The two
+failures of "Fix a function" and one of "Run a function" are gone. "Answer without a tool" still fails twice, for the same
+reason. Three more trials out of 50 is too small a difference to call it progress: it only shows that the two new tools did
+no harm. The evaluation has no access to the web, because it approves every action.

@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace LocalAiHarness\Tool;
 
+use LocalAiHarness\Context\LongText;
 use LocalAiHarness\Policy\PathGuard;
 
 final readonly class ReadFile implements Tool
 {
-    /** Reading is the slow part on a processor: about 100 tokens per second. */
-    public const int MAX_CHARACTERS = 4000;
-
     public function __construct(
         private PathGuard $guard,
+        private LongText $longText = new LongText(),
     ) {}
 
     #[\Override]
@@ -39,13 +38,13 @@ final readonly class ReadFile implements Tool
         $path = $arguments['path'];
         $file = $this->guard->resolve($path);
 
-        return new Action(static fn(): string => self::read($file, $path));
+        return new Action(fn(): string => $this->read($file, $path));
     }
 
-    private static function read(string $file, string $path): string
+    private function read(string $file, string $path): string
     {
         // A UTF-8 character takes 4 bytes at most, so this is always enough.
-        $maxBytes = (self::MAX_CHARACTERS + 1) * 4;
+        $maxBytes = (LongText::MAX_KEPT + 1) * 4;
         if (!is_readable($file)) {
             throw new ToolFailed("Cannot read this file: {$path}");
         }
@@ -61,8 +60,6 @@ final readonly class ReadFile implements Tool
             return '[this file is empty]';
         }
 
-        return mb_strlen($text, 'UTF-8') > self::MAX_CHARACTERS
-            ? mb_substr($text, 0, self::MAX_CHARACTERS, 'UTF-8') . "\n[file cut here: it is too long to be read whole]"
-            : $text;
+        return $this->longText->shorten($text, $path, endMatters: false);
     }
 }

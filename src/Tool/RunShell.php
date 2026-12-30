@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LocalAiHarness\Tool;
 
+use LocalAiHarness\Context\LongText;
 use LocalAiHarness\Sandbox\BubblewrapSandbox;
 use LocalAiHarness\Sandbox\SandboxFailed;
 
@@ -11,6 +12,7 @@ final readonly class RunShell implements Tool
 {
     public function __construct(
         private BubblewrapSandbox $sandbox,
+        private LongText $longText = new LongText(),
     ) {}
 
     #[\Override]
@@ -65,6 +67,10 @@ final readonly class RunShell implements Tool
                 "\nNot kept: " . implode(', ', $result->changes) . '. To really do it, use write_file or delete_file.';
         }
 
-        return $status . "\n" . ($result->output === '' ? '[no output]' : $result->output);
+        return (
+            $status
+            . "\n"
+            . ($result->output === '' ? '[no output]' : $this->longText->shorten($result->output, $command))
+        );
     }
 }

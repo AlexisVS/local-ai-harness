@@ -107,7 +107,7 @@ it('keeps the start and the end of a very long output', function (): void {
     $result = new BubblewrapSandbox(tempProject())->run('echo first; seq 1 200000; echo last');
 
     expect(mb_strlen($result->output))
-        ->toBeLessThan(4200)
+        ->toBeLessThan(200_100)
         ->and($result->output)
         ->toStartWith('first')
         ->toContain('cut')

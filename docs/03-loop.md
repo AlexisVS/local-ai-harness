@@ -38,7 +38,7 @@ A small model makes mistakes, so most of the code handles them. In all these cas
 
 - Outside the project: refused, without saying whether the file exists.
 - `.env*`, `.git`, `.mcp.json`, `.claude`, `.idea`, `.vscode`: refused, whatever their case, and also through a link.
-- More than 4,000 characters: cut, and the model is told so.
+- More than 4,000 characters: cut, and the model is told so. [Step 8](08-context.md) does better.
 
 A file can also contain a trap. If it imitates the markers that separate the messages (`<|im_start|>`), they are broken
 before being sent. This does not stop a file from *asking* the model to do something bad, which is why the rules never depend

@@ -1,7 +1,7 @@
 # local-ai-harness
 
-A small harness around a local AI model, written in PHP. The model can list, read, create, change and delete files, and run
-commands. The harness decides what it is allowed to do.
+A small harness around a local AI model, written in PHP. The model can list, read, create, change and delete files, run
+commands, search the web and read pages. The harness decides what it is allowed to do.
 
 **The model proposes, the harness decides.**
 
@@ -22,7 +22,7 @@ chmod +x harness
 ./harness          # starts a conversation about the current folder
 ```
 
-It starts the engine by itself, and stops it when you leave. The first time, it asks before downloading about 2.2 GB.
+It starts the engine by itself, and stops it when you leave. The first time, it asks before downloading about 2.4 GB.
 
 ## How it works
 
@@ -33,6 +33,10 @@ It starts the engine by itself, and stops it when you leave. The first time, it 
 
 ```text
 You -> Harness (PHP, on the host) -> Engine (llama-server, in a Podman container)
+              |
+              +-> Search model (llama-server, in a Podman container): finds the useful passages of long texts
+              |
+              +-> Web search (SearXNG, in a Podman container)
               |
               +-> Approved command -> bubblewrap (throwaway copy of the project, no network)
 ```
@@ -46,8 +50,14 @@ You -> Harness (PHP, on the host) -> Engine (llama-server, in a Podman container
 | Write a file  | Shows the changes and asks, inside the project only                   |
 | Delete a file | Asks, then moves it to a trash folder                                 |
 | Run a command | Asks, then runs in a sandbox on a throwaway copy: changes are not kept |
+| Search the web | Shows the words and asks. They are sent to public search engines        |
+| Read a web page | Shows the address and asks. HTTPS only, never this machine nor the local network |
+| Search in what was read | Allowed, in the long texts and pages already read                     |
 
 A command never changes the real files, even an approved `rm -rf`. Only the write and delete tools do.
+
+A long text does not fit in the memory of a small model. It is kept aside, and the model gets only the passages that match
+the question, even in another language: see [`docs/08-context.md`](docs/08-context.md).
 
 The rules live in the code, not in the prompt: they must hold whatever the model answers.
 
@@ -57,19 +67,20 @@ Measured with `harness eval`: ten small tasks, each asked in five different ways
 
 | Task | Passed | Average time |
 |---|---|---|
-| Answer without a tool | 3/5 | 2 s |
-| List the files | 5/5 | 5 s |
-| Find a fact in a file | 5/5 | 7 s |
-| Find a bug | 5/5 | 8 s |
+| Answer without a tool | 3/5 | 3 s |
+| List the files | 5/5 | 6 s |
+| Find a fact in a file | 5/5 | 8 s |
+| Find a bug | 5/5 | 9 s |
 | Create a file | 5/5 | 4 s |
-| Fix a function | 3/5 | 11 s |
+| Fix a function | 5/5 | 14 s |
 | Add a line | 5/5 | 7 s |
 | Delete a file | 5/5 | 4 s |
-| Run a function | 3/5 | 9 s |
+| Run a function | 4/5 | 9 s |
 | Count with a command | 5/5 | 4 s |
-| **Total** | **44/50** | 6 s |
+| **Total** | **47/50** | 7 s |
 
-The files are tiny: this says nothing about real projects. The failures are explained in
+The files are tiny: this says nothing about real projects. Reading the web and searching long texts are not in these tasks
+yet. The failures are explained in
 [`docs/07-evaluation.md`](docs/07-evaluation.md).
 
 ## Stack
@@ -77,6 +88,8 @@ The files are tiny: this says nothing about real projects. The failures are expl
 | Part            | Choice                                                         |
 |-----------------|----------------------------------------------------------------|
 | Model           | Qwen3.5-2B, 4-bit GGUF (Apache 2.0)                            |
+| Search model    | Granite Embedding 107M Multilingual (Apache 2.0)               |
+| Web search      | SearXNG, in a Podman container (AGPL-3.0, downloaded separately) |
 | Engine          | `llama-server` (llama.cpp), CPU only, in a Podman container    |
 | Language        | PHP 8.6+                                                       |
 | Libraries       | `symfony/console`, `http-client`, `process`, `sebastian/diff`  |
@@ -113,12 +126,13 @@ ln -s "$PWD/dist/harness" ~/.local/bin/harness   # type "harness" anywhere
 - Trying MCP, with small open servers
 - Live web page, with FrankenPHP, then Mercure if needed
 
-Not planned: multiple agents, web access, memory between sessions.
+Not planned: multiple agents, memory between sessions.
 
 ## Limits
 
 - The model is very small and will make mistakes. It suits short tasks, not real software development.
 - The sandbox is meant to reduce accidents. It is not a guarantee against a determined attacker.
+- A search or a web address can carry data away: read it before you approve it.
 - You are talking to an AI: check what it proposes before you approve it.
 
 ## License

@@ -19,8 +19,8 @@ final readonly class BubblewrapSandbox
     private const string HOMEBREW = '/home/linuxbrew/.linuxbrew';
 
     /** The start says what happened, the end often holds the result: keep both. */
-    private const int START_CHARACTERS = 1000;
-    private const int END_CHARACTERS = 3000;
+    private const int START_CHARACTERS = 100_000;
+    private const int END_CHARACTERS = 100_000;
 
     /**
      * Runs the command ($1), then prints a marker ($2) and what changed in the copy.

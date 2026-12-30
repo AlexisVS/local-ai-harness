@@ -30,6 +30,10 @@ it('refuses an invalid file', function (string $content): void {
     'not an object' => '"text"',
     'unknown setting' => '{"engineURL": "http://127.0.0.1:9931"}',
     'wrong type' => '{"engineUrl": 42}',
+    'not a yes or no' => '{"contextMode": "no"}',
+    'search not a yes or no' => '{"webSearch": 1}',
+    'searches sent elsewhere' => '{"searchUrl": "http://example.com"}',
+    'texts sent elsewhere' => '{"embeddingUrl": "http://example.com"}',
 ])->throws(InvalidConfig::class);
 
 it('refuses an engine that is not on this machine', function (string $url): void {
@@ -62,3 +66,23 @@ it('creates a private engine key the first time', function (): void {
         ->and(fileperms(dirname($file) . '/engine-key') & 0o777)
         ->toBe(0o600);
 });
+
+it('turns the context mode on, unless the file says no', function (string $content, bool $expected): void {
+    expect(Config::load(configFile($content))->contextMode)->toBe($expected);
+})->with([
+    ['{}',                     true],
+    ['{"contextMode": false}', false],
+]);
+
+it('turns the context mode on when there is no file', function (): void {
+    $config = Config::load(tempFolder() . '/config.json');
+
+    expect($config->contextMode)->toBeTrue()->and($config->embeddingUrl)->toBe('http://127.0.0.1:9932');
+});
+
+it('turns the web search on, unless the file says no', function (string $content, bool $expected): void {
+    expect(Config::load(configFile($content))->webSearch)->toBe($expected);
+})->with([
+    ['{}',                   true],
+    ['{"webSearch": false}', false],
+]);

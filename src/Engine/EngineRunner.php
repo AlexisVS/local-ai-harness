@@ -11,6 +11,9 @@ interface EngineRunner
 
     public function isDownloaded(): bool;
 
+    /** What has to be downloaded the first time, and its size. */
+    public function description(): string;
+
     /**
      * Returns when the engine is ready.
      *

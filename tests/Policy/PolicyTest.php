@@ -11,10 +11,13 @@ it('allows reading, asks before anything else, and denies every tool it does not
 ): void {
     expect(new Policy()->decide($tool))->toBe($expected);
 })->with([
-    ['read_file',   Decision::Allow],
-    ['run_command', Decision::Ask],
-    ['list_files',  Decision::Allow],
-    ['write_file',  Decision::Ask],
-    ['delete_file', Decision::Ask],
-    ['anything',    Decision::Deny],
+    ['read_file',      Decision::Allow],
+    ['run_command',    Decision::Ask],
+    ['list_files',     Decision::Allow],
+    ['write_file',     Decision::Ask],
+    ['delete_file',    Decision::Ask],
+    ['search_context', Decision::Allow],
+    ['web_fetch',      Decision::Ask],
+    ['web_search',     Decision::Ask],
+    ['anything',       Decision::Deny],
 ]);

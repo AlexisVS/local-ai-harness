@@ -11,10 +11,16 @@ namespace LocalAiHarness\Config;
 final readonly class Config
 {
     private const string DEFAULT_ENGINE_URL = 'http://127.0.0.1:9931';
+    private const string DEFAULT_EMBEDDING_URL = 'http://127.0.0.1:9932';
+    private const string DEFAULT_SEARCH_URL = 'http://127.0.0.1:9933';
 
     private function __construct(
         public string $engineUrl,
         public string $engineKey,
+        public string $embeddingUrl = self::DEFAULT_EMBEDDING_URL,
+        public bool $contextMode = true,
+        public string $searchUrl = self::DEFAULT_SEARCH_URL,
+        public bool $webSearch = true,
     ) {}
 
     public static function load(string $file): self
@@ -32,12 +38,30 @@ final readonly class Config
             throw new InvalidConfig("{$file} must contain a JSON object.");
         }
 
-        $unknown = array_diff(array_keys($settings), ['engineUrl']);
+        $unknown = array_diff(array_keys($settings), [
+            'engineUrl',
+            'embeddingUrl',
+            'contextMode',
+            'searchUrl',
+            'webSearch',
+        ]);
         if ($unknown !== []) {
             throw new InvalidConfig("{$file} has unknown settings: " . implode(', ', $unknown));
         }
 
-        return new self(self::localUrl($settings['engineUrl'] ?? self::DEFAULT_ENGINE_URL), $key);
+        return new self(
+            self::localUrl('engineUrl', $settings['engineUrl'] ?? self::DEFAULT_ENGINE_URL),
+            $key,
+            self::localUrl('embeddingUrl', $settings['embeddingUrl'] ?? self::DEFAULT_EMBEDDING_URL),
+            self::yesOrNo('contextMode', $settings['contextMode'] ?? true),
+            self::localUrl('searchUrl', $settings['searchUrl'] ?? self::DEFAULT_SEARCH_URL),
+            self::yesOrNo('webSearch', $settings['webSearch'] ?? true),
+        );
+    }
+
+    private static function yesOrNo(string $name, mixed $value): bool
+    {
+        return is_bool($value) ? $value : throw new InvalidConfig("{$name} must be true or false.");
     }
 
     private static function createKey(string $file): string
@@ -60,7 +84,7 @@ final readonly class Config
     }
 
     /** File contents are sent to the engine, so it must run on this machine. */
-    private static function localUrl(mixed $url): string
+    private static function localUrl(string $name, mixed $url): string
     {
         $parts = is_string($url) ? parse_url($url) : false;
 
@@ -70,7 +94,7 @@ final readonly class Config
             || ($parts['scheme'] ?? '') !== 'http'
             || !in_array($parts['host'] ?? '', ['127.0.0.1', 'localhost'], strict: true)
         ) {
-            throw new InvalidConfig('engineUrl must be a local address, such as ' . self::DEFAULT_ENGINE_URL);
+            throw new InvalidConfig("{$name} must be a local address, such as " . self::DEFAULT_ENGINE_URL);
         }
 
         return rtrim($url, '/');

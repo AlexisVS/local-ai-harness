@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.."
 PHP_VERSION=8.6
 SPC_VERSION=3.0.1
 SPC_SHA256=5997fa626bd625b48e677fce87e5be64183b53f3ac8cb3445c8fa187a47dbdc0
-EXTENSIONS=ctype,filter,mbstring,pcntl,phar,posix,tokenizer,zlib
+EXTENSIONS=ctype,dom,filter,libxml,mbstring,openssl,pcntl,phar,posix,tokenizer,zlib
 
 mkdir -p .build/php
 

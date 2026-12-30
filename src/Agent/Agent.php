@@ -10,6 +10,7 @@ use LocalAiHarness\Agent\Event\Stopped;
 use LocalAiHarness\Agent\Event\ToolDenied;
 use LocalAiHarness\Agent\Event\ToolFinished;
 use LocalAiHarness\Agent\Event\ToolProposed;
+use LocalAiHarness\Context\ContextStore;
 use LocalAiHarness\Engine\Engine;
 use LocalAiHarness\Engine\Reply;
 use LocalAiHarness\Engine\ToolCall;
@@ -31,7 +32,9 @@ final class Agent
     private const string PROMPT =
         'You are a coding assistant working in a project folder. Use the tools to act. '
             . 'To run or calculate something, use run_command. Change a file only when the user asks for it. '
-            . 'Paths are relative to the project. Answer briefly, in the language of the user.';
+            . 'Paths are relative to the project. '
+            . 'If the answer is not in what you read, say that you do not know: never invent facts, above all about people. '
+            . 'Answer briefly, in the language of the user.';
 
     private const string CONCLUDE =
         'Stop using tools. In one or two sentences, in my language, tell me what you found, '
@@ -64,6 +67,7 @@ final class Agent
         private readonly Policy $policy,
         private readonly \Closure $approve,
         private readonly \Closure $listener,
+        private readonly ?ContextStore $context = null,
     ) {
         $this->forget();
     }
@@ -77,6 +81,7 @@ final class Agent
     /** Returns the answer, or null if there is none. */
     public function run(string $request, bool $structured = false): ?string
     {
+        $this->context?->focusOn($request);
         $messages = $this->conversation;
         $messages[] = ['role' => 'user', 'content' => $request];
         $this->done = [];
