@@ -6,6 +6,7 @@ namespace LocalAiHarness\Command;
 
 use LocalAiHarness\Engine\ContextFull;
 use LocalAiHarness\Engine\EngineFailed;
+use LocalAiHarness\Tool\Action;
 use LocalAiHarness\Ui\TerminalUi;
 use LocalAiHarness\Ui\VisibleText;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -37,7 +38,11 @@ final class ChatCommand extends Command
 
         try {
             $folder = (string) $input->getOption('project');
-            $agent = $this->agents->create($folder, $input, $ui);
+            $agent = $this->agents->create(
+                $folder,
+                static fn(Action $action): bool => $ui->approve($input, $action),
+                $ui->show(...),
+            );
             $this->launcher->start($input, $ui);
         } catch (EngineFailed|\InvalidArgumentException $error) {
             $ui->error($error->getMessage());

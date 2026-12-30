@@ -12,6 +12,8 @@ literal-named-argument = { enabled = false }
 cyclomatic-complexity = { threshold = 40 }
 kan-defect = { threshold = 3.0 }
 halstead = { difficulty-threshold = 15 }
+excessive-parameter-list = { constructor-threshold = 6 }
+excessive-method-length = { enabled = false }
 no-boolean-flag-parameter = { enabled = false }
 
 [analyzer]

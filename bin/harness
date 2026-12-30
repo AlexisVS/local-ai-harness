@@ -7,6 +7,7 @@ use LocalAiHarness\Command\AgentFactory;
 use LocalAiHarness\Command\ChatCommand;
 use LocalAiHarness\Command\DoctorCommand;
 use LocalAiHarness\Command\EngineLauncher;
+use LocalAiHarness\Command\EvalCommand;
 use LocalAiHarness\Command\RunCommand;
 use LocalAiHarness\Config\Config;
 use LocalAiHarness\Config\InvalidConfig;
@@ -15,6 +16,8 @@ use LocalAiHarness\Doctor\EngineCheck;
 use LocalAiHarness\Doctor\PodmanCheck;
 use LocalAiHarness\Engine\EngineClient;
 use LocalAiHarness\Engine\PodmanEngine;
+use LocalAiHarness\Evaluation\Evaluation;
+use LocalAiHarness\Evaluation\Tasks;
 use Symfony\Component\Console\Application;
 use Symfony\Component\HttpClient\NativeHttpClient;
 
@@ -39,9 +42,11 @@ $application->addCommand(new DoctorCommand([
     new EngineCheck($http, $config->engineUrl),
 ]));
 
-$agents = new AgentFactory(new EngineClient($http, $config->engineUrl, $config->engineKey), $home);
+$engine = new EngineClient($http, $config->engineUrl, $config->engineKey);
+$agents = new AgentFactory($engine, $home);
 $launcher = new EngineLauncher(new PodmanEngine($http, $config->engineUrl, $config->engineKey));
 $application->addCommand(new ChatCommand($agents, $launcher));
 $application->addCommand(new RunCommand($agents, $launcher));
+$application->addCommand(new EvalCommand(new Evaluation($engine), $launcher, Tasks::all()));
 $application->setDefaultCommand('chat');
 $application->run();

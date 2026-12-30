@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LocalAiHarness\Command;
 
 use LocalAiHarness\Engine\EngineFailed;
+use LocalAiHarness\Tool\Action;
 use LocalAiHarness\Ui\TerminalUi;
 use LocalAiHarness\Ui\VisibleText;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -41,7 +42,11 @@ final class RunCommand extends Command
         $json = $input->getOption('json') === true;
 
         try {
-            $agent = $this->agents->create((string) $input->getOption('project'), $input, $ui);
+            $agent = $this->agents->create(
+                (string) $input->getOption('project'),
+                static fn(Action $action): bool => $ui->approve($input, $action),
+                $ui->show(...),
+            );
             $this->launcher->start($input, $ui);
             $answer = $agent->run((string) $input->getArgument('request'), $json);
         } catch (EngineFailed|\InvalidArgumentException $error) {

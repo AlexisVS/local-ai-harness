@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LocalAiHarness\Command;
 
 use LocalAiHarness\Agent\Agent;
+use LocalAiHarness\Agent\Event;
 use LocalAiHarness\Engine\Engine;
 use LocalAiHarness\Policy\PathGuard;
 use LocalAiHarness\Policy\Policy;
@@ -16,8 +17,6 @@ use LocalAiHarness\Tool\ReadFile;
 use LocalAiHarness\Tool\RunShell;
 use LocalAiHarness\Tool\ToolRegistry;
 use LocalAiHarness\Tool\WriteFile;
-use LocalAiHarness\Ui\TerminalUi;
-use Symfony\Component\Console\Input\InputInterface;
 
 /** Puts the pieces together for one project. */
 final readonly class AgentFactory
@@ -27,8 +26,13 @@ final readonly class AgentFactory
         private string $home,
     ) {}
 
-    /** @throws \InvalidArgumentException when the folder cannot be used */
-    public function create(string $folder, InputInterface $input, TerminalUi $ui): Agent
+    /**
+     * @param \Closure(Action): bool $approve
+     * @param \Closure(Event): void $listener
+     *
+     * @throws \InvalidArgumentException when the folder cannot be used
+     */
+    public function create(string $folder, \Closure $approve, \Closure $listener): Agent
     {
         $guard = new PathGuard($folder);
 
@@ -47,8 +51,8 @@ final readonly class AgentFactory
                 new RunShell(new BubblewrapSandbox($guard->project)),
             ]),
             new Policy(),
-            static fn(Action $action): bool => $ui->approve($input, $action),
-            $ui->show(...),
+            $approve,
+            $listener,
         );
     }
 }

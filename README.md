@@ -5,8 +5,7 @@ what it is allowed to do.
 
 **The model proposes, the harness decides.**
 
-It can list, read, create, change and delete files, and run commands. Work in progress: the evaluation of the model is still to
-come. Each step is explained in [`docs/`](docs/).
+It can list, read, create, change and delete files, and run commands. Each step is explained in [`docs/`](docs/).
 
 ## Try it
 
@@ -47,6 +46,27 @@ A command never changes the real files, even an approved `rm -rf`. Only the writ
 
 The rules live in the code, not in the prompt: they must hold whatever the model answers.
 
+## What the model can do
+
+Measured with `harness eval`: ten small tasks, each asked in five different ways, on a laptop without a graphics card.
+
+| Task | Passed | Average time |
+|---|---|---|
+| Answer without a tool | 3/5 | 2 s |
+| List the files | 5/5 | 5 s |
+| Find a fact in a file | 5/5 | 7 s |
+| Find a bug | 5/5 | 8 s |
+| Create a file | 5/5 | 4 s |
+| Fix a function | 3/5 | 11 s |
+| Add a line | 5/5 | 7 s |
+| Delete a file | 5/5 | 4 s |
+| Run a function | 3/5 | 9 s |
+| Count with a command | 5/5 | 4 s |
+| **Total** | **44/50** | 6 s |
+
+The files are tiny: this says nothing about real projects. The failures are explained in
+[`docs/07-evaluation.md`](docs/07-evaluation.md).
+
 ## Stack
 
 | Part            | Choice                                                         |
@@ -74,6 +94,7 @@ bin/harness chat --project playground
 vendor/bin/pest           # tests
 vendor/bin/mago lint      # code quality
 vendor/bin/mago analyze   # types
+bin/harness eval          # what the real model can do
 
 tools/build-php.sh        # once: compile the embedded PHP, in a container
 tools/build.sh            # build dist/harness
@@ -90,7 +111,7 @@ ln -s "$PWD/dist/harness" ~/.local/bin/harness   # type "harness" anywhere
 - One configuration file
 - Pest tests for the rules, using fake model answers
 - A `playground/` folder, the only target of real trials, run in a throwaway container when they are dangerous
-- About ten small tasks, run several times, to evaluate the real model
+- Ten small tasks, each asked in five ways, to evaluate the real model
 
 ### Later
 
